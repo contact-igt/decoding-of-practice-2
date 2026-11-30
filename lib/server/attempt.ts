@@ -23,11 +23,11 @@ type Entry = {
 };
 async function lookup(owner: string) {
   const row = await readAttempt(digest(owner));
-  if (row && Number(row.expires) < Date.now()) throw new Problem(410, 'Your session has expired. Contact VLS for help with your existing application.');
+  if (row && Number(row.expires) < Date.now()) throw new Problem(410, 'Your saved assessment session has expired.');
   return row ? { entry: JSON.parse(row.record) as Entry, record: row.record } : null;
 }
 
-export async function register(owner: string, registrationKey: string, lead: Lead, mode?: 'local' | 'sheet') {
+export async function register(owner: string, registrationKey: string, lead: Lead, mode?: 'local' | 'sheet', previousOwner?: string) {
   const existing = (await lookup(owner))?.entry;
   if (existing) return registered(existing);
   const entry: Entry = { applicantReference: 'VLS-' + randomUUID().slice(0, 13).toUpperCase(), attemptId: randomUUID(), lead,
@@ -36,7 +36,12 @@ export async function register(owner: string, registrationKey: string, lead: Lea
     lifecycle: ['REGISTERED'], adminConfirmedConcession: null, assigned: mode === 'sheet' ? assignForCollection() : assign(fixtureBanks, true, Boolean(mode)),
     collectOnly: Boolean(mode), sheetRequestId: mode === 'sheet' ? registrationKey : undefined,
     answers: Array(9).fill(null), step: 0, revision: 0, result: null };
-  const inserted = await insertAttempt(digest(owner), digest(lead.phone), digest(registrationKey), Date.now() + lifetime * 1000, JSON.stringify(entry));
+  const previous = previousOwner && previousOwner !== owner && /^[a-f0-9]{64}$/.test(previousOwner)
+    ? await readAttempt(digest(previousOwner)) : null;
+  const samePhone = previous && Number(previous.expires) >= Date.now() && (JSON.parse(previous.record) as Entry).lead.phone === lead.phone;
+  // A browser that owns the earlier registration can register again with that mobile number.
+  const phoneKey = samePhone ? digest(lead.phone + ':' + registrationKey) : digest(lead.phone);
+  const inserted = await insertAttempt(digest(owner), phoneKey, digest(registrationKey), Date.now() + lifetime * 1000, JSON.stringify(entry));
   if (inserted) return { created: true, registration: entry.sheetRequestId ? { requestId: entry.sheetRequestId, lead } : undefined };
   const concurrent = (await lookup(owner))?.entry;
   if (concurrent) return registered(concurrent);
@@ -111,6 +116,7 @@ export async function attempt(owner: string, action: 'read' | 'start' | 'save' |
   if (changed) {
     e.revision++;
     if (!await updateAttempt(digest(owner), saved.record, JSON.stringify(e))) {
+      if (action === 'start' && (await lookup(owner))?.entry.startedAt) return attempt(owner, 'read');
       throw new Problem(409, 'This attempt has changed. Reload to see your saved progress.');
     }
   }

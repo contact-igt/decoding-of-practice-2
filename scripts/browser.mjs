@@ -119,19 +119,24 @@ try {
   await page.getByLabel('Current professional status').selectOption('Law graduate');
   await page.locator('#dop-consent').check();
   await page.locator('.admission-form').screenshot({path:join(output,'m7-registration.png')});
-  let retryKey, failures=0;
+  let retryKey, retryBody, failures=0;
   await page.route(/\/api\/dop-enquiry\?new=1$/,async r=>{
-    if(r.request().method()==='POST' && !failures++){
-      retryKey=r.request().headers()['idempotency-key'];
-      const body=r.request().postDataJSON();
-      assert.equal(body.attribution.first.utm_source,'meta'); assert.equal(body.attribution.latest.utm_source,'google');
-      await r.fulfill({status:503,json:{message:'Isolated retry test.'}});
-    } else {
-      if(r.request().method()==='POST') assert.equal(r.request().headers()['idempotency-key'],retryKey);
-      await r.continue();
+    if(r.request().method()==='POST'){
+      const key=r.request().headers()['idempotency-key'], body=r.request().postDataJSON();
+      if(!failures){
+        retryKey=key; retryBody=body;
+        assert.equal(body.attribution.first.utm_source,'meta'); assert.equal(body.attribution.latest.utm_source,'google');
+      }
+      assert.equal(key,retryKey);
+      assert.deepEqual(body,retryBody);
+      if(failures++ < 2) return r.fulfill({status:503,json:{message:'Isolated retry test.'}});
     }
+    await r.continue();
   });
-  await submit.click(); await page.getByText('Isolated retry test.').waitFor();
+  await submit.click();
+  const retry=page.getByRole('button',{name:'Retry registration'});
+  await retry.waitFor();
+  assert.equal(failures,2);
   assert.equal(await page.locator('input[type="radio"]').count(),0);
   await page.addInitScript(()=>{
     const layer=[]; const push=layer.push.bind(layer);
@@ -144,7 +149,7 @@ try {
     window.dataLayer=layer;
   });
   const response=page.waitForResponse(r=>r.url().endsWith('/api/dop-enquiry?new=1')&&r.request().method()==='POST');
-  await submit.click();assert.equal((await response).status(),200);
+  await retry.click();assert.equal((await response).status(),200);
   await page.waitForURL('**/assessment');
   await page.getByText('Question 1 of 9').waitFor();
   assert.equal(await page.getByRole('button',{name:'Next'}).isDisabled(),true);
@@ -197,13 +202,15 @@ try {
   assert.equal(await page.getByText('After you register, Resume will open').count(), 0);
   const originalResult = (await snapshot()).result;
   assert.ok(originalResult.reference);
+  assert.deepEqual(await (await context.request.get(api + '?resume=1')).json(), {canResume:false});
+  assert.equal(await page.getByRole('link', {name:'Resume a saved assessment'}).count(), 0);
   assert.equal((await context.request.post(origin + '/api/dop-enquiry?new=1', {
     headers: { 'Idempotency-Key': randomUUID() },
     data: { fullName: 'Fictional Applicant', phone, email: 'applicant@example.com', status: 'Law graduate', consent: true },
-  })).status(), 409);
+  })).status(), 401);
   assert.deepEqual((await snapshot()).result, originalResult);
   await page.getByLabel('Full name').fill('Second Fictional Applicant');
-  await page.getByLabel('Mobile number').fill('+1203' + phone.slice(-7));
+  await page.getByLabel('Mobile number').fill(phone);
   await page.getByLabel('Email address').fill('second-applicant@example.com');
   await page.getByLabel('Current professional status').selectOption('Law graduate');
   await page.locator('#dop-consent').check();
@@ -212,12 +219,13 @@ try {
   await page.getByText('Question 1 of 9').waitFor();
   const latest = await snapshot();
   assert.equal(latest.result, null);
+  assert.notEqual(latest.attemptId, before.attemptId);
   assert.equal((await context.request.patch(api, {data:{attemptId:before.attemptId, revision:latest.revision, index:0, step:0, choice:0}})).status(),409);
   await page.goto(route);
   await page.getByRole('link', { name: 'Resume a saved assessment' }).click();
   await page.getByText('Question 1 of 9').waitFor();
-  assert.deepEqual((await snapshot()).questions, latest.questions);
-  console.log('PASS same-browser registration for a different applicant, with duplicate mobile protection');
+  assert.equal((await snapshot()).attemptId, latest.attemptId);
+  console.log('PASS fresh same-browser registration with the same mobile, with cross-browser duplicate protection');
   console.log('PASS registration, retry, attribution, privacy, nine-question navigation, resume, ownership, finalisation and conversions');
   await context.close();
 } finally { await browser.close(); }

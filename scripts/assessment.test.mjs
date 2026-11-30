@@ -51,7 +51,10 @@ test('durable owned attempt, duplicate registration, optimistic updates, expiry 
   assert.equal((await register(owner,key,lead)).created,false);
   await assert.rejects(register(other,key,lead),/use that browser session/);
   await assert.rejects(attempt(other,'read'),/Register first/);
-  let v=await attempt(owner,'start');
+  const starts = await Promise.all([attempt(owner,'start'), attempt(owner,'start')]);
+  assert.equal(starts.filter(result => result.changed).length, 1);
+  assert.deepEqual(starts[0].questions, starts[1].questions);
+  let v=starts[0];
   assert.deepEqual(v.questions,(await attempt(owner,'start')).questions);
   await assert.rejects(attempt(owner,'finish',{revision:v.revision}),/Review/);
   await assert.rejects(attempt(owner,'save',{revision:0}),/changed/);
@@ -67,6 +70,12 @@ test('durable owned attempt, duplicate registration, optimistic updates, expiry 
   assert.equal(row().lead.attribution.first.utm_source,'demo');
   assert.deepEqual(row().lifecycle,['REGISTERED','ASSESSMENT_IN_PROGRESS','ASSESSMENT_COMPLETED','QUALIFIED']);
   assert.equal(Object.keys(row().result.subjectScores).length,3);
+  const freshOwner = randomBytes(32).toString('hex'), freshKey = randomUUID();
+  assert.equal((await register(freshOwner, freshKey, lead, undefined, owner)).created, true);
+  assert.equal((await register(freshOwner, freshKey, lead, undefined, owner)).created, false);
+  assert.equal((await attempt(freshOwner, 'start')).result, null);
+  assert.deepEqual((await attempt(owner, 'read')).result, finished.result);
+  await assert.rejects(register(other, randomUUID(), lead), /use that browser session/);
   const sheetOwner = randomBytes(32).toString('hex'), sheetKey = randomUUID();
   const sheetLead = { ...lead, phone: '+12025550133' };
   await register(sheetOwner, sheetKey, sheetLead, 'sheet');
@@ -78,6 +87,7 @@ test('durable owned attempt, duplicate registration, optimistic updates, expiry 
   await acknowledgeSheet(sheetOwner, 'sheetRegistered');
   assert.equal(await pendingSheetRegistration(sheetOwner), null);
   let sheetView = await attempt(sheetOwner, 'start');
+  assert.equal(sheetView.result, null);
   assert.equal(sheetView.questions.length, 9);
   assert.ok(sheetView.questions.every(q => !/^\d+[.)]/.test(q.prompt)));
   assert.equal(sheetView.questions.filter(q => q.choices.length === 2).length, 3);

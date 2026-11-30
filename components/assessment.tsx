@@ -23,6 +23,10 @@ export function Assessment({ resultPage = false }: { resultPage?: boolean }) {
     request(resultPage ? 'GET' : 'PUT').then(view => {
       if (view.changed && !resultPage) track('assessment_started', { variant: view.variant, mode: view.mode });
       if (!active) return;
+      if (!resultPage && view.result && new URLSearchParams(location.search).get('resume') === '1') {
+        location.replace(route + '#form-title');
+        return;
+      }
       if (Boolean(view.result) !== resultPage) { location.replace(path + (view.result ? '/result' : '')); return; }
       setView(view);
     }).catch(e => { if (active) setError(e.message); });
