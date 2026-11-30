@@ -80,6 +80,14 @@ export async function pendingSheetRegistration(owner: string) {
   if (!entry?.sheetRequestId || entry.sheetRegistered) return null;
   return { requestId: entry.sheetRequestId, lead: entry.lead };
 }
+
+export async function recoverableSheetDraft(owner: string) {
+  const row = await readAttempt(digest(owner));
+  if (!row || Number(row.expires) < Date.now()) return false;
+  const entry = JSON.parse(row.record) as Entry;
+  return Boolean(entry.sheetRequestId && !entry.startedAt);
+}
+
 export async function attempt(owner: string, action: 'read' | 'start' | 'save' | 'finish', input: Record<string, unknown> = {}) {
   const saved = await lookup(owner);
   if (!saved) throw new Problem(401, 'Register first, or resume using the browser where you registered.');
