@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import source from './vls-banks.json' with { type: 'json' };
 
-export type Question = { id: string; prompt: string; choices: string[]; correct: number | null; shuffleOptions: boolean; review: string };
+export type Question = { id: string; prompt: string; choices: string[]; correct: number | null; shuffleOptions: boolean; review: string; feedback?: string };
 type Bank = { subject: string; questions: Question[] };
 export const sourceBanks: Bank[] = source.banks;
 export const bankVersion = 'fixture-2026-11-26.1';
@@ -37,9 +37,10 @@ export function displayPrompt(prompt: string) {
 export function assign(banks: Bank[], fixture = false, collectOnly = false): Assigned[] {
   if (banks.length !== 3 || new Set(banks.map(bank => bank.subject)).size !== 3) throw Error('Three separate banks required');
   const ids = new Set<string>(), prompts = new Set<string>();
+  const eligibleReviews = fixture ? ['fixture'] : collectOnly ? ['awaiting-owner-key', 'owner-key-supplied'] : ['faculty-approved'];
   return shuffle(banks.flatMap(bank => {
     const eligible = bank.questions.filter(q => {
-      if (q.review !== (fixture ? 'fixture' : collectOnly ? 'awaiting-owner-key' : 'faculty-approved') ||
+      if (!eligibleReviews.includes(q.review) ||
           ![2, 4].includes(q.choices.length) || new Set(q.choices).size !== q.choices.length ||
           (!collectOnly && (q.correct === null || !Number.isInteger(q.correct) || q.correct < 0 || q.correct >= q.choices.length))) return false;
       const prompt = displayPrompt(q.prompt).trim().toLowerCase();
@@ -57,7 +58,7 @@ export function assign(banks: Bank[], fixture = false, collectOnly = false): Ass
 }
 
 export function assignForCollection() {
-  const excluded = new Set(['bns-2012210995', 'property-1476177619']);
+  const excluded = new Set(['property-1476177619']);
   return assign(sourceBanks.map(bank => ({
     ...bank, questions: bank.questions.filter(question => !excluded.has(question.id)),
   })), false, true);

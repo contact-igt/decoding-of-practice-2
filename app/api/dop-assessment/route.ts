@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { acknowledgeSheet, attempt, pendingSheetRegistration, pendingSheetSubmission, Problem } from '../../../lib/server/attempt';
-import { body, failure, gate, json, owner } from '../../../lib/server/http';
+import { body, failure, gate, json, owner, sessionName } from '../../../lib/server/http';
 import { saveAssessmentToSheet, saveRegistrationToSheet } from '../../../lib/server/sheet-intake';
 
 export const runtime = 'nodejs';
@@ -32,7 +32,18 @@ async function handle(request: NextRequest, action: Parameters<typeof attempt>[1
     return publicView({ ...await attempt(session, 'read'), changed });
   } catch (error) { return failure(error); }
 }
-export const GET = (r: NextRequest) => handle(r, 'read');
+export async function GET(request: NextRequest) {
+  if (request.nextUrl.searchParams.get('resume') !== '1') return handle(request, 'read');
+  if (!request.cookies.has(sessionName)) return json({ canResume: false });
+  try {
+    gate(request);
+    const view = await attempt(owner(request), 'read');
+    return json({ canResume: view.result === null });
+  } catch (error) {
+    if (error instanceof Problem && [401, 410].includes(error.status)) return json({ canResume: false });
+    return failure(error);
+  }
+}
 export const PUT = (r: NextRequest) => handle(r, 'start');
 export const PATCH = (r: NextRequest) => handle(r, 'save');
 export const POST = (r: NextRequest) => handle(r, 'finish');

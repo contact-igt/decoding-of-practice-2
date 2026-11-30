@@ -7,9 +7,11 @@ const gtmId = process.env.NEXT_PUBLIC_DOP_GTM_ID ?? '';
 const enabled = /^GTM-[A-Z0-9]{4,12}$/.test(gtmId);
 const metaPixelId = '1320569916265124';
 const metaScriptId = 'vls-meta-pixel';
+const clarityScriptId = 'vls-clarity';
 let pageTracked = false;
 
 type MetaArgument = string | boolean;
+type ClarityArguments = ['consentv2', { ad_Storage: 'denied'; analytics_Storage: 'granted' | 'denied' }];
 type MetaPixel = {
   (...args: MetaArgument[]): void;
   callMethod?: (...args: MetaArgument[]) => void;
@@ -23,7 +25,23 @@ declare global {
   interface Window {
     fbq?: MetaPixel;
     _fbq?: MetaPixel;
+    clarity?: ((...args: ClarityArguments) => void) & { q?: ClarityArguments[] };
   }
+}
+
+function clarityConsent(granted: boolean) {
+  window.clarity?.('consentv2', { ad_Storage: 'denied', analytics_Storage: granted ? 'granted' : 'denied' });
+}
+
+function enableClarity() {
+  if (document.getElementById(clarityScriptId)) return;
+  window.clarity ??= (...args: ClarityArguments) => { (window.clarity!.q ??= []).push(args); };
+  clarityConsent(true);
+  const script = document.createElement('script');
+  script.id = clarityScriptId;
+  script.async = true;
+  script.src = 'https://www.clarity.ms/tag/zll7zenqm0';
+  document.head.append(script);
 }
 
 function enableMetaPixel() {
@@ -86,6 +104,7 @@ export function Tracking({ variant, trackPage = true }: { variant: string; track
     const preference = savedConsent();
     const granted = preference === 'granted';
     if (enabled && granted) enableContainer();
+    if (trackPage && granted) enableClarity();
     if (trackPage && (preference === null || granted)) enableMetaPixel();
     if (!pageTracked && trackPage && (!enabled || granted)) {
       track('page_view', { variant });
@@ -152,24 +171,28 @@ export function Tracking({ variant, trackPage = true }: { variant: string; track
     };
   }, [trackPage, variant]);
 
-  if (!enabled) return null;
+  if (!enabled && !trackPage) return null;
   function setChoice(granted: boolean) {
     setPreference(granted);
     setSavedConsent(granted);
     if (granted) {
-      enableContainer();
-      if (trackPage) enableMetaPixel();
+      if (enabled) enableContainer();
+      if (trackPage) {
+        enableMetaPixel();
+        enableClarity();
+      }
       if (trackPage && !pageTracked) track('page_view', { variant });
       pageTracked = trackPage;
-    } else if (document.getElementById('vls-approved-gtm') || document.getElementById(metaScriptId)) {
+    } else if (document.getElementById('vls-approved-gtm') || document.getElementById(metaScriptId) || document.getElementById(clarityScriptId)) {
       consent(false);
       window.fbq?.('consent', 'revoke');
+      clarityConsent(false);
       location.reload();
     }
   }
   return <aside className="tracking-preferences" aria-label="Analytics preferences">
     <details><summary>Analytics preferences</summary>
-      <p>The programme page uses Meta Pixel to measure visits. Choose Use Essential Only to turn off optional tracking in this browser.</p>
+      <p>The programme page uses Meta Pixel to measure visits. Allow Analytics also enables Microsoft Clarity. Choose Use Essential Only to turn off optional tracking in this browser.</p>
       <button type="button" className="button" onClick={() => setChoice(true)}>Allow Analytics</button>
       <button type="button" className="text-link" onClick={() => setChoice(false)}>Use Essential Only</button>
       <p role="status">{preference === null ? '' : preference ? 'Analytics allowed.' : 'Essential only.'}</p>

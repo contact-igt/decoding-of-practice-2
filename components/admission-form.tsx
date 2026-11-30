@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { academy, route } from '../lib/course';
 import { attribution, track } from '../lib/analytics';
 import { objectives, statuses, timelines, validateLead, type Errors } from '../lib/enquiry';
@@ -14,11 +14,36 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
 
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState(false);
+  const [canResume, setCanResume] = useState(false);
   const [serverMessage, setServerMessage] = useState('');
-  const [resumeConflict, setResumeConflict] = useState(false);
   const active = useRef(false);
   const started = useRef(false);
-  const sent = useRef<{ payload: string; id: string } | null>(null);
+  const sent = useRef<{ values: string; body: string; id: string } | null>(null);
+
+  useEffect(() => {
+    if (sheetRegistration) return;
+    const controller = new AbortController();
+    async function checkSavedAssessment() {
+      setCanResume(false);
+      try {
+        const response = await fetch('/api/dop-assessment?resume=1', { signal: controller.signal });
+        if (response.ok) {
+          const status = await response.json();
+          if (!controller.signal.aborted) setCanResume(status.canResume === true);
+        }
+      } catch { /* Registration remains available if the status check fails. */ }
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) void checkSavedAssessment();
+    }
+    void checkSavedAssessment();
+    window.addEventListener('pageshow', restore);
+    return () => {
+      controller.abort();
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [sheetRegistration]);
 
 
   function start() {
@@ -31,7 +56,7 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
     setFields(previous => ({ ...previous, [field]: value }));
     if (field !== 'website') setErrors(previous => ({ ...previous, [field]: undefined }));
     setServerMessage('');
-    setResumeConflict(false);
+    setRetry(false);
   }
 
   function showErrors(next: Errors) {
@@ -45,30 +70,37 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
     event.preventDefault();
     if (active.current) return;
     start();
-    const tracking = attribution();
     const { errors: next } = validateLead(fields, variant);
     if (Object.keys(next).length) return showErrors(next);
 
     // Keep the key and full logical request stable across a delivery retry.
     const values = JSON.stringify(fields);
-    if (!sent.current || sent.current.payload !== values) sent.current = { id: crypto.randomUUID(), payload: values };
-    const id = sent.current.id;
+    if (sent.current?.values !== values) {
+      sent.current = { values, id: crypto.randomUUID(), body: JSON.stringify({ ...fields, attribution: attribution(), variant }) };
+    }
+    const { id, body } = sent.current;
     active.current = true;
     setBusy(true);
     setServerMessage('');
-    setResumeConflict(false);
     track('admission_form_submit', { variant });
-    try {
-      const session = await fetch(endpoint, { method: 'PUT' });
-      if (!session.ok) { setServerMessage((await session.json()).message); return; }
-      const response = await fetch(endpoint, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': id },
-        body: JSON.stringify({ ...fields, attribution: tracking, variant }),
-        signal: AbortSignal.timeout(20000),
+    const headers = { 'Idempotency-Key': id };
+    const send = async () => {
+      const session = await fetch(endpoint, { method: 'PUT', headers, signal: AbortSignal.timeout(10000) });
+      if (!session.ok) return session;
+      return fetch(endpoint, {
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+        body, signal: AbortSignal.timeout(20000),
       });
-      const result = await response.json();
+    };
+    const confirm = async () => {
+      const response = await send();
+      if (response.status >= 500) throw new Error('Registration could not be confirmed.');
+      return { response, result: await response.json() };
+    };
+    try {
+      const { response, result } = await confirm().catch(() => confirm());
       if (!response.ok || result.accepted !== true) {
-        setResumeConflict(result.code === 'RESUME_ASSESSMENT');
+        setRetry(response.status === 429);
         if (result.errors) showErrors(result.errors);
         else setServerMessage(typeof result.message === 'string' ? result.message : 'We could not confirm receipt. Please try again.');
         if (response.status === 409) sent.current = null;
@@ -80,7 +112,8 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
       }
       location.assign(route + (result.next === 'confirmation' ? '/thank-you' : '/assessment'));
     } catch {
-      setServerMessage('We could not confirm receipt. Please try again or contact VLS directly.');
+      setRetry(true);
+      setServerMessage('We couldn’t confirm your registration. Your details are still here. Select Retry registration to continue.');
     } finally {
       active.current = false;
       setBusy(false);
@@ -105,11 +138,11 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
       </select>{error(field)}</div>;
   }
 
-  return <form className="admission-form" noValidate method="post" action="/api/dop-enquiry" onSubmit={submit} onFocusCapture={start} aria-labelledby="form-title">
+  return <form className="admission-form" data-clarity-mask="true" noValidate method="post" action="/api/dop-enquiry" onSubmit={submit} onFocusCapture={start} aria-labelledby="form-title">
     <h3 id="form-title">Register for the assessment</h3>
     {demo && <p className="demo-note">Local demonstration · Use fictional details. The questions are test fixtures.</p>}
-    <p>{sheetRegistration ? 'Register your details. VLS admissions will contact you with assessment next steps.' : 'Your progress is saved in this browser for seven days.'}</p>
-    <noscript><p>Enable JavaScript to register. For help, <a href={academy.phoneHref}>call VLS</a>.</p></noscript>
+    <p>{sheetRegistration ? 'Register your details. VLS admissions will contact you with assessment next steps.' : 'You’ll answer nine questions after registering.'}</p>
+    <noscript><p>Enable JavaScript to register and start the assessment.</p></noscript>
     <fieldset disabled={busy} aria-label="Applicant details">
       {contactField('fullName', 'Full name', 'text', 'name', 100)}
       {contactField('phone', 'Mobile number (with country code)', 'tel', 'tel', 32)}
@@ -126,14 +159,11 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
       </div>
       <div className="field consent-field"><label><input type="checkbox" checked={fields.marketingConsent} onChange={e => change('marketingConsent', e.target.checked)} />Send me optional VLS programme promotions.</label></div>
     </fieldset>
-    {!sheetRegistration && <a className="text-link" href={route + '/assessment'}>Resume a saved assessment</a>}
     <div className="form-trap" aria-hidden="true"><label htmlFor="dop-website">Leave this field blank</label><input id="dop-website" name="website" tabIndex={-1} autoComplete="off" value={fields.website} onChange={event => change('website', event.target.value)} /></div>
-    {serverMessage && <div className="form-message" role="alert">
-      {serverMessage}
-      {resumeConflict && <div><a className="text-link" href={route + '/assessment'}>Open saved registration</a></div>}
-    </div>}
+    {serverMessage && <div className="form-message" role="alert">{serverMessage}</div>}
     <div className="form-actions">
-      <button className="button" type="submit" disabled={busy}>{busy ? 'Registering…' : 'Register & Start Assessment'}</button>
+      <button className="button" type="submit" disabled={busy}>{busy ? 'Registering…' : retry ? 'Retry registration' : 'Register & Start Assessment'}</button>
     </div>
+    {canResume && !busy && <p><a className="text-link" href={route + '/assessment?resume=1'}>Resume a saved assessment</a></p>}
   </form>;
 }

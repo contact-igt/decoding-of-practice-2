@@ -1,5 +1,5 @@
 {
-  "version": "vls-source-2026-11-26.2",
+  "version": "vls-source-2026-11-26.4",
   "banks": [
     {
       "subject": "Bharatiya Nyaya Sanhita",
@@ -15,9 +15,10 @@
             "c) Criminal intimidation",
             "d) Mischief"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi dishonestly moved Kumar’s movable property from Kumar’s possession without consent."
         },
         {
           "id": "bns-1447666874",
@@ -28,9 +29,10 @@
             "c) Criminal trespass",
             "d) Defamation"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Suresh suddenly and quickly grabbed movable property from Karthik’s possession."
         },
         {
           "id": "bns-1165738513",
@@ -41,9 +43,10 @@
             "c) Robbery",
             "d) Dacoity"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ramesh intentionally put Kumar in fear of injury to his reputation and dishonestly induced him to deliver money."
         },
         {
           "id": "bns-639945336",
@@ -54,9 +57,10 @@
             "c) Extortion",
             "d) Dacoity"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Theft becomes robbery when the offender causes or attempts to cause hurt, death, wrongful restraint, or fear of instant hurt/death while committing theft or carrying away stolen property."
         },
         {
           "id": "bns-875545047",
@@ -67,9 +71,10 @@
             "c) Dacoity",
             "d) Robbery"
           ],
-          "correct": null,
+          "correct": 2,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Five persons jointly committed robbery; therefore, it becomes dacoity."
         },
         {
           "id": "bns-1029137827",
@@ -80,9 +85,10 @@
             "c) Robbery",
             "d) Criminal intimidation"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Arun initially picked up the purse innocently, but later dishonestly converted it to his own use."
         },
         {
           "id": "bns-1118593008",
@@ -93,9 +99,9 @@
             "c) Mischief",
             "d) Criminal Trespass"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-998173677",
@@ -106,9 +112,10 @@
             "c) Mischief",
             "d) Defamation"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Suresh knew that the mobile phone was stolen property, yet he dishonestly received and retained it."
         },
         {
           "id": "bns-1757380634",
@@ -119,9 +126,9 @@
             "c) Criminal trespass",
             "d) Criminal Misappropriation of property"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-94172965",
@@ -132,9 +139,10 @@
             "c) Mischief",
             "d) Criminal trespass"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi cheated by pretending to be another person and obtained benefit by using that false identity."
         },
         {
           "id": "bns-1287737045",
@@ -145,9 +153,9 @@
             "c) Cheating",
             "d) Criminal breach of trust"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-526603495",
@@ -158,9 +166,10 @@
             "c) Cheating",
             "d) Defamation"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi entered property in Kumar’s possession with intent to intimidate or annoy him."
         },
         {
           "id": "bns-691464883",
@@ -171,9 +180,9 @@
             "c) Defamation",
             "d) Cheating"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-1205094125",
@@ -184,9 +193,9 @@
             "c) Voluntarily causing hurt",
             "d) Murder"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-2038321681",
@@ -197,9 +206,10 @@
             "c) Wrongful restraint",
             "d) Culpable Homicide"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi intentionally caused Kumar’s death by shooting him."
         },
         {
           "id": "bns-530190879",
@@ -210,9 +220,9 @@
             "c) Murder",
             "d) Wrongful restraint"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-93601234",
@@ -223,9 +233,10 @@
             "c) Causing death by negligence",
             "d) Voluntarily causing hurt"
           ],
-          "correct": null,
+          "correct": 2,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi caused Kumar’s death by a rash and negligent act, but there was no intention or knowledge to cause death."
         },
         {
           "id": "bns-1708753860",
@@ -236,9 +247,9 @@
             "c) Murder",
             "d) Wrongful restraint"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-2012210995",
@@ -249,9 +260,10 @@
             "c) Grievous hurt",
             "d) Wrongful confinement"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi caused bodily pain to Kumar, which comes within the meaning of hurt."
         },
         {
           "id": "bns-351296984",
@@ -262,9 +274,9 @@
             "c) Wrongful restraint",
             "d) Assault"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-425181456",
@@ -275,9 +287,9 @@
             "c) Wrongful restraint",
             "d) Assault"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-1361156271",
@@ -288,9 +300,9 @@
             "c) Wrongful restraint",
             "d) Assault"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "bns-2099016704",
@@ -301,9 +313,10 @@
             "c) Criminal force",
             "d) Assault"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi voluntarily obstructed Kumar from proceeding in a direction in which Kumar had a right to proceed."
         },
         {
           "id": "bns-1864303542",
@@ -314,9 +327,10 @@
             "c) Assault",
             "d) Voluntarily causing hurt"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi prevented Kumar from going beyond a fixed boundary by locking him inside the room."
         },
         {
           "id": "bns-457041702",
@@ -327,9 +341,10 @@
             "c) Hurt",
             "d) Kidnapping"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied",
+          "feedback": "Ravi intentionally used force against Kumar without his consent, intending to cause fear or annoyance."
         }
       ]
     },
@@ -347,9 +362,9 @@
             "Section 23",
             "Section 49"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-2089630320",
@@ -360,9 +375,9 @@
             "4 months from execution",
             "1 year from execution"
           ],
-          "correct": null,
+          "correct": 2,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-140695163",
@@ -373,9 +388,9 @@
             "The property is situated",
             "The advocate’s office is situated"
           ],
-          "correct": null,
+          "correct": 2,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-1913787257",
@@ -386,9 +401,9 @@
             "The executant, claimant, representative, assign or authorised agent",
             "Any stranger"
           ],
-          "correct": null,
+          "correct": 2,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-642316299",
@@ -399,9 +414,9 @@
             "Equitable mortgage",
             "Simple gift"
           ],
-          "correct": null,
+          "correct": 2,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-960801775",
@@ -412,9 +427,9 @@
             "Right to inherit property",
             "Criminal liability"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-971483191",
@@ -425,9 +440,9 @@
             "Only movable property is affected",
             "Registration is unnecessary during litigation"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-1366128380",
@@ -438,9 +453,9 @@
             "Transfer all rented properties to Government",
             "Regulate agricultural land ceiling"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-601326020",
@@ -451,9 +466,9 @@
             "Mere payment of advance",
             "Verbal permission from neighbour"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-1393520446",
@@ -464,9 +479,9 @@
             "Labour Court",
             "Motor Accident Claims Tribunal"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-1559949476",
@@ -477,9 +492,9 @@
             "Criminal offences",
             "Income-tax rates"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-49384592",
@@ -490,9 +505,9 @@
             "Area of a rented shop",
             "Municipal road area"
           ],
-          "correct": null,
+          "correct": 0,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-286820766",
@@ -503,9 +518,9 @@
             "Road land",
             "House site only"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-843715068",
@@ -516,9 +531,9 @@
             "Confiscation by Government",
             "Attachment by Court"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-2045445222",
@@ -529,9 +544,9 @@
             "Mere right to sue",
             "Leasehold right"
           ],
-          "correct": null,
+          "correct": 2,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-1143396013",
@@ -542,9 +557,9 @@
             "A criminal offence",
             "A mortgage"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-970086568",
@@ -555,9 +570,9 @@
             "Adoption",
             "Partition"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-2007978307",
@@ -568,9 +583,9 @@
             "Impounding",
             "Execution"
           ],
-          "correct": null,
+          "correct": 2,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-1476177619",
@@ -581,9 +596,9 @@
             "Right to sue only",
             "Right to inherit property"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         },
         {
           "id": "property-1650422781",
@@ -594,9 +609,9 @@
             "Cancelling all documents automatically",
             "Granting divorce"
           ],
-          "correct": null,
+          "correct": 1,
           "shuffleOptions": false,
-          "review": "awaiting-owner-key"
+          "review": "owner-key-supplied"
         }
       ]
     },

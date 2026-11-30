@@ -10,6 +10,8 @@ import { receiptCookie, receiptSeconds, signReceipt } from '../../../lib/receipt
 
 export const runtime = 'nodejs';
 const draftSession = 'dop_registration_draft';
+const registrationKey = (request: NextRequest) => request.headers.get('idempotency-key') ?? '';
+const validKey = (key: string) => /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(key);
 function newSession(request: NextRequest, response: ReturnType<typeof json>, name = sessionName, token = randomBytes(32).toString('hex')) {
   response.cookies.set(name, token, {
     httpOnly: true, sameSite: 'strict', secure: request.nextUrl.protocol === 'https:', path: '/', maxAge: lifetime,
@@ -22,7 +24,11 @@ export function PUT(request: NextRequest) {
     gate(request, true);
     const response = json({ ready: true });
     if (request.nextUrl.searchParams.get('new') === '1') {
-      return request.cookies.has(draftSession) ? response : newSession(request, response, draftSession);
+      const key = registrationKey(request);
+      if (!key) return request.cookies.has(draftSession) ? response : newSession(request, response, draftSession);
+      if (!validKey(key)) return json({ message: 'Reload and retry registration.' }, 400);
+      const draft = request.cookies.get(draftSession)?.value;
+      return draft?.endsWith('.' + key) ? response : newSession(request, response, draftSession, randomBytes(32).toString('hex') + '.' + key);
     }
     if (!request.cookies.has(sessionName)) return newSession(request, response);
     return response;
@@ -32,25 +38,29 @@ export async function POST(request: NextRequest) {
   try {
     gate(request, true);
     const input = await body(request);
-    const key = request.headers.get('idempotency-key') ?? '';
-    if (!/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(key)) return json({ message: 'Reload and retry registration.' }, 400);
+    const key = registrationKey(request);
+    if (!validKey(key)) return json({ message: 'Reload and retry registration.' }, 400);
     if (input.website) return json({ message: 'Registration could not be accepted.' }, 422);
     const variant = campaign(typeof input.variant === 'string' ? input.variant : undefined).id;
     const { lead, errors } = validateLead(input, variant);
     if (Object.keys(errors).length) return json({ errors }, 422);
     const isNew = request.nextUrl.searchParams.get('new') === '1';
-    const session = owner(request, isNew ? draftSession : sessionName);
+    const draft = isNew ? request.cookies.get(draftSession)?.value : undefined;
+    const [draftOwner, draftKey] = draft?.split('.') ?? [];
+    const keyedDraft = draftKey === key && /^[a-f0-9]{64}$/.test(draftOwner);
+    const session = keyedDraft ? draftOwner : owner(request, isNew ? draftSession : sessionName);
+    const previous = isNew ? request.cookies.get(sessionName)?.value : undefined;
     function accepted(data: object) {
       const response = json(data);
       if (isNew) {
         newSession(request, response, sessionName, session);
-        response.cookies.delete(draftSession);
+        if (!keyedDraft) response.cookies.delete(draftSession);
       }
       return response;
     }
     if (process.env.DOP_GOOGLE_SHEETS_URL) {
       if (sheetAssessmentEnabled()) {
-        const { registration } = await register(session, key, lead, 'sheet');
+        const { registration } = await register(session, key, lead, 'sheet', previous);
         if (!registration) throw new Error('Assessment registration is unavailable.');
         const saved = await saveRegistrationToSheet(registration.requestId, registration.lead);
         await acknowledgeSheet(session, 'sheetRegistered');
@@ -63,7 +73,7 @@ export async function POST(request: NextRequest) {
       });
       return response;
     }
-    const receipt = await register(session, key, lead, 'local');
+    const receipt = await register(session, key, lead, 'local', previous);
     return accepted({ accepted: true, created: receipt.created, mode: 'local' });
   } catch (error) { return failure(error); }
 }

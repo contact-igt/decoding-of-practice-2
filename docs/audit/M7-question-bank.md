@@ -5,12 +5,12 @@
 The server-side source snapshot stores 25 Bharatiya Nyaya Sanhita questions with stable IDs and original option order. On 26 November 2026, the user supplied questions 1–18 and 20–25. Those 24 entries match the stored snapshot apart from line wrapping and the difference recorded below. [Source form](https://forms.gle/uDXmfLzNhKAwXEkw7) · [Server-side snapshot](../../lib/server/vls-banks.json)
 
 - Question 1 (`bns-396923611`), option d, reads `Mischie` in the pasted copy and `Mischief` in the stored snapshot. The snapshot spelling is retained pending source confirmation.
-- Question 19 (`bns-2012210995`) appears in the stored snapshot and was omitted from the pasted copy. It is retained pending source confirmation.
-- All 25 answer keys are pending. The questions remain ineligible for production assignment until their keys are verified and faculty approves them.
+- The supplied answer for Question 19 (`bns-2012210995`) matches the stored question, which is now eligible for collection.
+- The owner supplied all 25 answer keys and feedback for 15 questions. The keys match the stored option order. The faculty-approval gate for full assessment scoring remains in place.
 
 ## Property Law TEST
 
-All 20 questions supplied by the user match the server-side snapshot after ignoring Markdown formatting and whitespace. The wording, four options per question, original option order, and stable IDs are preserved. All 20 records are awaiting verified answer keys and remain ineligible for production assignment. [Source form](https://forms.gle/Z3MkZiWjhpTRAd1Z7) · [Server-side snapshot](../../lib/server/vls-banks.json)
+All 20 supplied answers match exactly one option each in the server-side snapshot. The wording, original option order, and stable IDs are preserved. No Property Law feedback was supplied. [Source form](https://forms.gle/Z3MkZiWjhpTRAd1Z7) · [Server-side snapshot](../../lib/server/vls-banks.json)
 
 - Questions 6 (`property-960801775`) and 19 (`property-1476177619`) ask the same lease question with different distractors. Both source records are preserved. Faculty should choose which one to approve for selection.
 
@@ -23,7 +23,7 @@ The user supplied 20 numbered questions and confirmed that each has Yes and No o
 
 ## Submission without scoring
 
-The app saves registration before opening the assessment. With answer collection enabled, it assigns three questions per bank and saves the display order. It excludes the unconfirmed BNS Q19 and uses Property Law Q6 for the repeated lease question. The score and qualification status are deferred.
+The app saves registration before opening the assessment. With answer collection enabled, it assigns three questions per bank and saves the display order. It uses Property Law Q6 for the repeated lease question. The score and qualification status are deferred.
 
 The updated [Apps Script](../../scripts/google-sheet-intake.gs) appends **Question 1** through **Question 9** after the existing registration columns. Each cell holds the question shown and the selected answer on separate lines. Final submission updates the existing registration row by Request ID. The app shows confirmation after Sheets acknowledges the update. If delivery fails, the saved answers can be retried and a matching retry is accepted without a second row.
 
