@@ -6,15 +6,15 @@ import { cleanAttribution, normalisePhone, validateLead } from '../lib/enquiry.t
 import { leadConfig, signReceipt, verifyReceipt } from '../lib/receipt.ts';
 
 test('normalises Indian mobiles and explicitly formatted international numbers', () => {
-  for (const phone of ['98765 43210', '09876543210', '919876543210', '+91 (98765) 43210']) {
+  for (const phone of ['+91 (98765) 43210', '+919876543210']) {
     assert.equal(normalisePhone(phone), '+919876543210');
   }
-  assert.equal(normalisePhone('+44 7700 900123'), '+447700900123');
-  for (const phone of ['1234567890', '+911234567890', '1 9876', '+01234567890', '9876543210x5']) assert.equal(normalisePhone(phone), '');
+  assert.equal(normalisePhone('+44 7911 123456'), '+447911123456');
+  for (const phone of ['98765 43210', '09876543210', '919876543210', '+911234567890', '+9999876543210', '+44 20 7946 0018', '+44 7911 12345', '+44 07911 123456', '+01234567890', '+919876543210x5']) assert.equal(normalisePhone(phone), '', phone);
 });
 
 test('validates consent, form choice allowlists and safe campaign variants', () => {
-  const fields = { fullName: 'Ada Example', phone: '9876543210', email: 'ada@example.com', status: 'Law graduate', objective: 'Improve drafting', timeline: 'Within three months', consent: true };
+  const fields = { fullName: 'Ada Example', phone: '+919876543210', email: 'ada@example.com', status: 'Law graduate', objective: 'Improve drafting', timeline: 'Within three months', consent: true };
   assert.deepEqual(validateLead(fields, 'B').errors, {});
   assert.deepEqual(Object.keys(validateLead({ ...fields, status: 'Unknown', consent: 'true' }).errors), ['status', 'consent']);
   assert.equal(campaign('B').id, 'B');
