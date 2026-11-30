@@ -97,10 +97,11 @@ function enableContainer() {
   document.head.append(script);
 }
 
-export function Tracking({ variant, trackPage = true, metaPageView = trackPage }: {
+export function Tracking({ variant, trackPage = true, metaPageView = trackPage, showPreferences = true }: {
   variant: string;
   trackPage?: boolean;
   metaPageView?: boolean;
+  showPreferences?: boolean;
 }) {
   const [preference, setPreference] = useState<boolean | null>(null);
   useEffect(() => {
@@ -175,7 +176,7 @@ export function Tracking({ variant, trackPage = true, metaPageView = trackPage }
     };
   }, [metaPageView, trackPage, variant]);
 
-  if (!enabled && !trackPage && !metaPageView) return null;
+  if (!showPreferences || (!enabled && !trackPage && !metaPageView)) return null;
   function setChoice(granted: boolean) {
     setPreference(granted);
     setSavedConsent(granted);
