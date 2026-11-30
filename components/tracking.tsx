@@ -97,7 +97,11 @@ function enableContainer() {
   document.head.append(script);
 }
 
-export function Tracking({ variant, trackPage = true }: { variant: string; trackPage?: boolean }) {
+export function Tracking({ variant, trackPage = true, metaPageView = trackPage }: {
+  variant: string;
+  trackPage?: boolean;
+  metaPageView?: boolean;
+}) {
   const [preference, setPreference] = useState<boolean | null>(null);
   useEffect(() => {
     attribution();
@@ -105,7 +109,7 @@ export function Tracking({ variant, trackPage = true }: { variant: string; track
     const granted = preference === 'granted';
     if (enabled && granted) enableContainer();
     if (trackPage && granted) enableClarity();
-    if (trackPage && (preference === null || granted)) enableMetaPixel();
+    if (metaPageView && (preference === null || granted)) enableMetaPixel();
     if (!pageTracked && trackPage && (!enabled || granted)) {
       track('page_view', { variant });
       pageTracked = true;
@@ -169,18 +173,16 @@ export function Tracking({ variant, trackPage = true }: { variant: string; track
       document.removeEventListener('toggle', toggle, true);
       document.removeEventListener('play', play, true);
     };
-  }, [trackPage, variant]);
+  }, [metaPageView, trackPage, variant]);
 
-  if (!enabled && !trackPage) return null;
+  if (!enabled && !trackPage && !metaPageView) return null;
   function setChoice(granted: boolean) {
     setPreference(granted);
     setSavedConsent(granted);
     if (granted) {
       if (enabled) enableContainer();
-      if (trackPage) {
-        enableMetaPixel();
-        enableClarity();
-      }
+      if (metaPageView) enableMetaPixel();
+      if (trackPage) enableClarity();
       if (trackPage && !pageTracked) track('page_view', { variant });
       pageTracked = trackPage;
     } else if (document.getElementById('vls-approved-gtm') || document.getElementById(metaScriptId) || document.getElementById(clarityScriptId)) {
@@ -192,7 +194,7 @@ export function Tracking({ variant, trackPage = true }: { variant: string; track
   }
   return <aside className="tracking-preferences" aria-label="Analytics preferences">
     <details><summary>Analytics preferences</summary>
-      <p>The programme page uses Meta Pixel to measure visits. Allow Analytics also enables Microsoft Clarity. Choose Use Essential Only to turn off optional tracking in this browser.</p>
+      <p>{metaPageView && 'This page uses Meta Pixel to measure visits. '}{trackPage && 'Allow Analytics also enables Microsoft Clarity. '}Choose Use Essential Only to turn off optional tracking in this browser.</p>
       <button type="button" className="button" onClick={() => setChoice(true)}>Allow Analytics</button>
       <button type="button" className="text-link" onClick={() => setChoice(false)}>Use Essential Only</button>
       <p role="status">{preference === null ? '' : preference ? 'Analytics allowed.' : 'Essential only.'}</p>

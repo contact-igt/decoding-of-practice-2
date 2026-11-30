@@ -94,6 +94,6 @@ export function Assessment({ resultPage = false }: { resultPage?: boolean }) {
         <div className="exam-nav">{!v.pendingDelivery && <button className="text-link" disabled={busy} onClick={() => save(8)}>Previous</button>}<button className="button" disabled={busy} onClick={() => save(9, null, true)}>{v.pendingDelivery ? 'Retry submission' : 'Submit assessment'}</button></div>
       </> : null}
       {error && <div role="alert"><p>{error}</p><button className="text-link" onClick={() => location.reload()}>Reload saved progress</button></div>}
-    </article><Tracking variant={v?.variant ?? 'A'} trackPage={false}/>
+    </article><Tracking variant={v?.variant ?? 'A'} trackPage={false} metaPageView={resultPage && Boolean(result)}/>
   </main>;
 }
