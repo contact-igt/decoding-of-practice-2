@@ -11,13 +11,13 @@ test('assessment delivery fills the nine cells on the registration row and is id
     getLastRow: () => 2,
     getRange(row, column, height, width) {
       if (row === 1) {
-        assert.equal(width, 24);
+        assert.equal(width, 25);
         return { getValues: () => [headers] };
       }
       if (column === 1) return { createTextFinder: value => ({
         matchEntireCell: () => ({ findNext: () => value === requestId ? { getRow: () => 2 } : null }),
       }) };
-      assert.deepEqual([row, column, height, width], [2, 16, 1, 9]);
+      assert.deepEqual([row, column, height, width], [2, 17, 1, 9]);
       return {
         getValues: () => [cells],
         setValues: ([values]) => { cells = Array.from(values); return { setWrap() {} }; },
@@ -32,7 +32,9 @@ test('assessment delivery fills the nine cells on the registration row and is id
   };
   const script = readFileSync(new URL('./google-sheet-intake.gs', import.meta.url), 'utf8');
   const { doPost, headers } = runInNewContext(script + '\n({ doPost, headers: ALL_HEADERS })', context);
-  assert.deepEqual(Array.from(headers).slice(15), Array.from({ length: 9 }, (_, i) => 'Question ' + (i + 1)));
+  assert.equal(headers[4], 'Follow-up note');
+  assert.equal(headers[5], 'Email address');
+  assert.deepEqual(Array.from(headers).slice(16), Array.from({ length: 9 }, (_, i) => 'Question ' + (i + 1)));
   const responses = Array.from({ length: 9 }, (_, i) => ({ question: 'Prompt ' + i, answer: i % 2 ? 'Yes' : 'No' }));
   const send = overrides => doPost({ postData: { contents: JSON.stringify({ token, requestId, responses, action: 'assessment', ...overrides }) } });
   assert.equal(send({ token: 'bad' }).code, 'UNAUTHORIZED');

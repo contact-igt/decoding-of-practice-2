@@ -1,9 +1,10 @@
 // Project name: VLS DOP Registration Intake
 // Script Properties: SPREADSHEET_ID, INTAKE_TOKEN (random secret, 32+ characters).
-const HEADERS = ['Request ID', 'Received at', 'Full name', 'Mobile number', 'Email address', 'Professional status', 'Contact consent', 'Marketing consent', 'Variant', 'Payload hash', 'Primary learning objective', 'Intended joining timeline', 'Question', 'First attribution', 'Latest attribution'];
+const HEADERS = ['Request ID', 'Received at', 'Full name', 'Mobile number', 'Follow-up note', 'Email address', 'Professional status', 'Contact consent', 'Marketing consent', 'Variant', 'Payload hash', 'Primary learning objective', 'Intended joining timeline', 'Question', 'First attribution', 'Latest attribution'];
 
 const ASSESSMENT_HEADERS = Array.from({ length: 9 }, (_, index) => 'Question ' + (index + 1));
 const ALL_HEADERS = HEADERS.concat(ASSESSMENT_HEADERS);
+const NOTE_INDEX = HEADERS.indexOf('Follow-up note');
 
 function setup() {
   const lock = LockService.getScriptLock();
@@ -14,7 +15,15 @@ function setup() {
   const sheet = book.getSheetByName('Registrations') || book.insertSheet('Registrations');
   if (sheet.getLastRow()) {
     const existing = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-    if (existing.some((header, index) => header !== ALL_HEADERS[index])) throw new Error('Unexpected sheet headers. Keep the existing column order.');
+    const hasNotes = existing[NOTE_INDEX] === HEADERS[NOTE_INDEX] ||
+      (existing[NOTE_INDEX] === '' && existing[NOTE_INDEX + 1] === 'Email address');
+    const expected = hasNotes ? ALL_HEADERS : ALL_HEADERS.filter((_, index) => index !== NOTE_INDEX);
+    if (existing.length < (hasNotes ? HEADERS.length : HEADERS.length - 1) ||
+        existing.slice(0, expected.length).some((header, index) =>
+          header !== expected[index] && !(hasNotes && index === NOTE_INDEX && header === ''))) {
+      throw new Error('Unexpected sheet headers. Keep the existing column order.');
+    }
+    if (!hasNotes) sheet.insertColumnsAfter(NOTE_INDEX, 1);
   }
   const columns = sheet.getMaxColumns();
   if (columns < ALL_HEADERS.length) sheet.insertColumnsAfter(columns, ALL_HEADERS.length - columns);
@@ -103,7 +112,7 @@ function doPost(e) {
     const rows = sheet.getLastRow();
     const existing = rows > 1 ? sheet.getRange(2, 1, rows - 1, 1).createTextFinder(input.requestId).matchEntireCell(true).findNext() : null;
     if (existing) {
-      const storedHash = sheet.getRange(existing.getRow(), 10).getValue();
+      const storedHash = sheet.getRange(existing.getRow(), HEADERS.indexOf('Payload hash') + 1).getValue();
       // Preserve retries from the earlier ten-column version when no new data is supplied.
       const matches = storedHash === hash || (extra.every(value => !value) && storedHash === fingerprint(values));
       return matches ? reply({accepted: true, requestId: input.requestId, duplicate: true}) : reply({accepted: false, code: 'IDEMPOTENCY_CONFLICT'});
@@ -111,7 +120,9 @@ function doPost(e) {
     // Treat user input as text, including phone '+' and spreadsheet formula prefixes.
     const safe = value => typeof value === 'string' && /^[=+@\-\s]/.test(value) ? "'" + value : value;
     const receivedAt = Utilities.formatDate(new Date(), 'Asia/Kolkata', "yyyy-MM-dd HH:mm:ss 'IST'");
-    sheet.appendRow([input.requestId, receivedAt].concat(values.map(safe), [hash], extra.map(safe)));
+    const row = [input.requestId, receivedAt].concat(values.map(safe), [hash], extra.map(safe));
+    row.splice(NOTE_INDEX, 0, '');
+    sheet.appendRow(row);
     SpreadsheetApp.flush();
     return reply({accepted: true, requestId: input.requestId, duplicate: false});
   } catch (_) {
