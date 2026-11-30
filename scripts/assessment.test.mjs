@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { assign, evaluate, fixtureBanks, sourceBanks } from '../lib/server/bank.ts';
-import { acknowledgeSheet, attempt, pendingSheetRegistration, pendingSheetSubmission, register } from '../lib/server/attempt.ts';
+import { acknowledgeSheet, attempt, pendingSheetRegistration, pendingSheetSubmission, recoverableSheetDraft, register } from '../lib/server/attempt.ts';
 import { storage } from '../lib/server/attempt-store.ts';
 import { validateLead } from '../lib/enquiry.ts';
 
@@ -79,14 +79,17 @@ test('durable owned attempt, duplicate registration, optimistic updates, expiry 
   const sheetOwner = randomBytes(32).toString('hex'), sheetKey = randomUUID();
   const sheetLead = { ...lead, phone: '+12025550133' };
   await register(sheetOwner, sheetKey, sheetLead, 'sheet');
+  assert.equal(await recoverableSheetDraft(sheetOwner), true);
   await assert.rejects(register(sheetOwner, randomUUID(), { ...sheetLead, fullName: 'Different Applicant' }, 'sheet'), { code: 'RESUME_ASSESSMENT' });
   await assert.rejects(attempt(sheetOwner, 'start'), /Finish registration/);
   assert.equal(await pendingSheetRegistration(other), null);
   assert.deepEqual(await pendingSheetRegistration(sheetOwner), { requestId: sheetKey, lead: sheetLead });
   assert.equal((await register(sheetOwner, randomUUID(), sheetLead, 'sheet')).registration.requestId, sheetKey);
   await acknowledgeSheet(sheetOwner, 'sheetRegistered');
+  assert.equal(await recoverableSheetDraft(sheetOwner), true);
   assert.equal(await pendingSheetRegistration(sheetOwner), null);
   let sheetView = await attempt(sheetOwner, 'start');
+  assert.equal(await recoverableSheetDraft(sheetOwner), false);
   assert.equal(sheetView.result, null);
   assert.equal(sheetView.questions.length, 9);
   assert.ok(sheetView.questions.every(q => !/^\d+[.)]/.test(q.prompt)));

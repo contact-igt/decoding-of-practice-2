@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { campaign } from '../../../lib/course';
 import { validateLead } from '../../../lib/enquiry';
-import { acknowledgeSheet, lifetime, register } from '../../../lib/server/attempt';
+import { acknowledgeSheet, lifetime, Problem, recoverableSheetDraft, register } from '../../../lib/server/attempt';
 import { body, failure, gate, json, owner, sessionName } from '../../../lib/server/http';
 import { sheetAssessmentEnabled } from '../../../lib/server/assessment-config';
 import { saveRegistrationToSheet } from '../../../lib/server/sheet-intake';
@@ -19,7 +19,7 @@ function newSession(request: NextRequest, response: ReturnType<typeof json>, nam
   return response;
 }
 
-export function PUT(request: NextRequest) {
+export async function PUT(request: NextRequest) {
   try {
     gate(request, true);
     const response = json({ ready: true });
@@ -28,7 +28,12 @@ export function PUT(request: NextRequest) {
       if (!key) return request.cookies.has(draftSession) ? response : newSession(request, response, draftSession);
       if (!validKey(key)) return json({ message: 'Reload and retry registration.' }, 400);
       const draft = request.cookies.get(draftSession)?.value;
-      return draft?.endsWith('.' + key) ? response : newSession(request, response, draftSession, randomBytes(32).toString('hex') + '.' + key);
+      const [draftOwner, draftKey] = draft?.split('.') ?? [];
+      if (draftKey === key && /^[a-f0-9]{64}$/.test(draftOwner)) return response;
+      const recover = sheetAssessmentEnabled() && /^[a-f0-9]{64}$/.test(draftOwner) &&
+        draftOwner !== request.cookies.get(sessionName)?.value && await recoverableSheetDraft(draftOwner);
+      const token = recover ? draftOwner : randomBytes(32).toString('hex');
+      return newSession(request, response, draftSession, token + '.' + key);
     }
     if (!request.cookies.has(sessionName)) return newSession(request, response);
     return response;
@@ -75,5 +80,12 @@ export async function POST(request: NextRequest) {
     }
     const receipt = await register(session, key, lead, 'local', previous);
     return accepted({ accepted: true, created: receipt.created, mode: 'local' });
-  } catch (error) { return failure(error); }
+  } catch (error) {
+    if (request.nextUrl.searchParams.get('new') === '1' && error instanceof Problem && error.code === 'RESUME_ASSESSMENT') {
+      const response = json({ message: 'These details differ from the saved draft. Select Register & Start Assessment again to start a new registration.' }, 409);
+      response.cookies.delete(draftSession);
+      return response;
+    }
+    return failure(error);
+  }
 }
