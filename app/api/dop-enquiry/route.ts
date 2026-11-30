@@ -40,6 +40,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) { return failure(error); }
 }
 export async function POST(request: NextRequest) {
+  let stage: 'attempt-store' | 'sheet-write' | 'sheet-acknowledgement' | undefined;
   try {
     gate(request, true);
     const input = await body(request);
@@ -65,12 +66,16 @@ export async function POST(request: NextRequest) {
     }
     if (process.env.DOP_GOOGLE_SHEETS_URL) {
       if (sheetAssessmentEnabled()) {
+        stage = 'attempt-store';
         const { registration } = await register(session, key, lead, 'sheet', previous);
         if (!registration) throw new Error('Assessment registration is unavailable.');
+        stage = 'sheet-write';
         const saved = await saveRegistrationToSheet(registration.requestId, registration.lead);
+        stage = 'sheet-acknowledgement';
         await acknowledgeSheet(session, 'sheetRegistered');
         return accepted({ accepted: true, created: saved.created, mode: 'webhook' });
       }
+      stage = 'sheet-write';
       const saved = await saveRegistrationToSheet(key, lead);
       const response = accepted({ accepted: true, created: saved.created, mode: 'webhook', next: 'confirmation' });
       response.cookies.set(receiptCookie, signReceipt(key, 'webhook', process.env.DOP_GOOGLE_SHEETS_TOKEN!), {
@@ -78,9 +83,13 @@ export async function POST(request: NextRequest) {
       });
       return response;
     }
+    stage = 'attempt-store';
     const receipt = await register(session, key, lead, 'local', previous);
     return accepted({ accepted: true, created: receipt.created, mode: 'local' });
   } catch (error) {
+    if (stage && (!(error instanceof Problem) || error.status >= 500)) {
+      console.error('[dop-registration] Confirmation failed', stage);
+    }
     if (request.nextUrl.searchParams.get('new') === '1' && error instanceof Problem && error.code === 'RESUME_ASSESSMENT') {
       const response = json({ message: 'These details differ from the saved draft. Select Register & Start Assessment again to start a new registration.' }, 409);
       response.cookies.delete(draftSession);
