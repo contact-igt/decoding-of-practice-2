@@ -18,20 +18,20 @@ export function object(value: unknown): Input {
 const string = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
 export function normalisePhone(value: string) {
-  if (!/^[+\d ().-]+$/.test(value) || value.length > 32) return '';
+  if (!/^\+[\d ().-]+$/.test(value) || value.length > 32) return '';
   const plain = value.replace(/[ ().-]/g, '');
-  if (/^[6-9]\d{9}$/.test(plain)) return '+91' + plain;
-  if (/^0[6-9]\d{9}$/.test(plain)) return '+91' + plain.slice(1);
-  if (/^91[6-9]\d{9}$/.test(plain)) return '+' + plain;
-  if (plain.startsWith('+91')) return /^\+91[6-9]\d{9}$/.test(plain) ? plain : '';
-  return /^\+[1-9]\d{7,14}$/.test(plain) ? plain : '';
+  if (!/^\+[1-9]\d{7,14}$/.test(plain)) return '';
+  const phone = parsePhoneNumberFromString(plain, { extract: false });
+  if (!phone || phone.number !== plain || !phone.isValid()) return '';
+  const type = phone.getType();
+  return type === 'MOBILE' || type === 'FIXED_LINE_OR_MOBILE' ? phone.number : '';
 }
 
 export function validateContact(input: Input) {
   const contact = { fullName: string(input.fullName), phone: normalisePhone(string(input.phone)), email: string(input.email) };
   const errors: Errors = {};
   if (contact.fullName.length < 2 || contact.fullName.length > 100 || !/\p{L}/u.test(contact.fullName)) errors.fullName = 'Enter your full name.';
-  if (!contact.phone) errors.phone = 'Enter a valid Indian mobile number or an international number with its country code.';
+  if (!contact.phone) errors.phone = 'Enter a valid mobile number starting with + and the country code, for example +91 98765 43210.';
   if (!contact.email || contact.email.length > 254 || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(contact.email)) errors.email = 'Enter a valid email address.';
   return { contact, errors };
 }
@@ -72,3 +72,4 @@ export function validateLead(input: Input, effectiveVariant?: string) {
   const lead: Lead = { ...contact, ...background, attribution: cleanAttribution(input.attribution), variant };
   return { lead, errors };
 }
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';

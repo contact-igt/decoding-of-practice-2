@@ -55,7 +55,6 @@ export async function POST(request: NextRequest) {
     const [draftOwner, draftKey] = draft?.split('.') ?? [];
     const keyedDraft = draftKey === key && /^[a-f0-9]{64}$/.test(draftOwner);
     const session = keyedDraft ? draftOwner : owner(request, isNew ? draftSession : sessionName);
-    const previous = isNew ? request.cookies.get(sessionName)?.value : undefined;
     function accepted(data: object) {
       const response = json(data);
       if (isNew) {
@@ -67,7 +66,7 @@ export async function POST(request: NextRequest) {
     if (process.env.DOP_GOOGLE_SHEETS_URL) {
       if (sheetAssessmentEnabled()) {
         stage = 'attempt-store';
-        const { registration } = await register(session, key, lead, 'sheet', previous);
+        const { registration } = await register(session, key, lead, 'sheet', isNew);
         if (!registration) throw new Error('Assessment registration is unavailable.');
         stage = 'sheet-write';
         const saved = await saveRegistrationToSheet(registration.requestId, registration.lead);
@@ -84,7 +83,7 @@ export async function POST(request: NextRequest) {
       return response;
     }
     stage = 'attempt-store';
-    const receipt = await register(session, key, lead, 'local', previous);
+    const receipt = await register(session, key, lead, 'local', isNew);
     return accepted({ accepted: true, created: receipt.created, mode: 'local' });
   } catch (error) {
     if (stage && (!(error instanceof Problem) || error.status >= 500)) {

@@ -127,6 +127,7 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
   function contactField(field: 'fullName' | 'phone' | 'email', label: string, type: string, autoComplete: string, maxLength: number) {
     return <div className="field"><label htmlFor={`dop-${field}`}>{label}</label>
       <input id={`dop-${field}`} type={type} autoComplete={autoComplete} maxLength={maxLength} required
+        placeholder={field === 'phone' ? '+91 98765 43210' : undefined}
         value={fields[field]} onChange={event => change(field, event.target.value)} aria-invalid={Boolean(errors[field])} aria-describedby={errors[field] ? `error-${field}` : undefined} />{error(field)}</div>;
   }
 

@@ -113,7 +113,7 @@ try {
   await submit.click();
   await page.getByText('Enter your full name.').waitFor();
   await page.getByLabel('Full name').fill('Fictional Applicant');
-  const phone='+1202'+String(Date.now()).slice(-7);
+  const phone='+1202555'+String(Date.now()).slice(-4);
   await page.getByLabel('Mobile number').fill(phone);
   await page.getByLabel('Email address').fill('applicant@example.com');
   await page.getByLabel('Current professional status').selectOption('Law graduate');
