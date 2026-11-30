@@ -38,9 +38,20 @@ export async function readAttempt(owner: string): Promise<Row | null> {
 export async function insertAttempt(owner: string, phone: string, key: string, expires: number, record: string) {
   const sql = postgres();
   if (sql) {
-    const rows = await sql`INSERT INTO dop_assessment_attempts (owner, phone, registration_key, expires, record)
-      VALUES (${owner}, ${phone}, ${key}, ${expires}, ${record}) ON CONFLICT DO NOTHING RETURNING owner`;
-    return rows.length === 1;
+    try {
+      const rows = await sql`INSERT INTO dop_assessment_attempts (owner, phone, registration_key, expires, record)
+        VALUES (${owner}, ${phone}, ${key}, ${expires}, ${record}) RETURNING owner`;
+      return rows.length === 1;
+    } catch (error) {
+      const detail = error as { code?: string; constraint?: string } | null;
+      if (detail?.code !== '23505') throw error;
+      const constraint = detail.constraint;
+      const conflict = constraint === 'dop_assessment_attempts_phone_key' ? 'phone'
+        : constraint === 'dop_assessment_attempts_registration_key_key' ? 'registration-key'
+        : constraint === 'dop_assessment_attempts_pkey' ? 'session' : 'other-unique-constraint';
+      console.warn('[dop-registration] Database insert conflict', conflict);
+      return false;
+    }
   }
   return storage().prepare('INSERT INTO attempts VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING')
     .run(owner, phone, key, expires, record).changes === 1;
