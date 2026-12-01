@@ -2,7 +2,7 @@
 // Script Properties: SPREADSHEET_ID, INTAKE_TOKEN (random secret, 32+ characters).
 const HEADERS = ['Request ID', 'Received at', 'Full name', 'Mobile number', 'Follow-up note', 'Email address', 'Professional status', 'Contact consent', 'Marketing consent', 'Variant', 'Payload hash', 'Primary learning objective', 'Intended joining timeline', 'Question', 'First attribution', 'Latest attribution'];
 
-const ASSESSMENT_HEADERS = Array.from({ length: 9 }, (_, index) => 'Question ' + (index + 1));
+const ASSESSMENT_HEADERS = Array(9).fill('Question and answer');
 const ALL_HEADERS = HEADERS.concat(ASSESSMENT_HEADERS);
 const NOTE_INDEX = HEADERS.indexOf('Follow-up note');
 
@@ -14,7 +14,9 @@ function setup() {
   const book = SpreadsheetApp.openById(p.getProperty('SPREADSHEET_ID'));
   const sheet = book.getSheetByName('Registrations') || book.insertSheet('Registrations');
   if (sheet.getLastRow()) {
-    const existing = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    // Earlier versions numbered the assessment headings "Question 1" to "Question 9".
+    const existing = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+      .map(header => /^Question [1-9]$/.test(header) ? ASSESSMENT_HEADERS[0] : header);
     const hasNotes = existing[NOTE_INDEX] === HEADERS[NOTE_INDEX] ||
       (existing[NOTE_INDEX] === '' && existing[NOTE_INDEX + 1] === 'Email address');
     const expected = hasNotes ? ALL_HEADERS : ALL_HEADERS.filter((_, index) => index !== NOTE_INDEX);

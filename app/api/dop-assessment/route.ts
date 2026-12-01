@@ -15,5 +15,29 @@ export async function GET(request: NextRequest) {
   } catch (e) { return failure(e); }
 }
 export async function PUT() { try { const { saved } = await current(); return Response.json(view(await api('/start', 'POST', { request_id: saved.requestId, mobile: saved.mobile }))); } catch (e) { return failure(e); } }
-export async function PATCH(request: NextRequest) { try { const input = await request.json(), { saved, data } = await current(), question = data.application.assigned_questions?.[input.index]; if (!question || !Number.isInteger(input.choice)) throw Error('Invalid question or answer.'); return Response.json(view(await api('/' + saved.requestId + '/answers', 'PUT', { mobile: saved.mobile, question_slot: input.index + 1, selected_answer: question.choices[input.choice] }))); } catch (e) { return failure(e); } }
-export async function POST() { try { const { saved } = await current(); return Response.json(view(await api('/' + saved.requestId + '/complete', 'POST', { mobile: saved.mobile }))); } catch (e) { return failure(e); } }
+// The page must still be showing the application and revision it is changing.
+function assertCurrent(input: { attemptId?: unknown; revision?: unknown }, application: { request_id: string; revision: number }) {
+  if (input.attemptId !== application.request_id || input.revision !== application.revision) {
+    throw Error('This assessment has changed or this browser switched applicants. Reload to continue.');
+  }
+}
+export async function PATCH(request: NextRequest) {
+  try {
+    const input = await request.json(), { saved, data } = await current();
+    assertCurrent(input, data.application);
+    let answer = {};
+    if (input.choice !== null) {
+      const question = data.application.assigned_questions?.[input.index];
+      if (!question || !Number.isInteger(input.choice) || !question.choices[input.choice]) throw Error('Invalid question or answer.');
+      answer = { question_slot: input.index + 1, selected_answer: question.choices[input.choice] };
+    }
+    return Response.json(view(await api('/' + saved.requestId + '/answers', 'PUT', { mobile: saved.mobile, revision: input.revision, step: input.step, ...answer })));
+  } catch (e) { return failure(e); }
+}
+export async function POST(request: NextRequest) {
+  try {
+    const input = await request.json(), { saved, data } = await current();
+    assertCurrent(input, data.application);
+    return Response.json(view(await api('/' + saved.requestId + '/complete', 'POST', { mobile: saved.mobile, revision: input.revision })));
+  } catch (e) { return failure(e); }
+}

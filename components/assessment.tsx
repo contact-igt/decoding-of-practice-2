@@ -58,6 +58,7 @@ export function Assessment({ resultPage = false }: { resultPage?: boolean }) {
       if (finish) {
         try {
           const view = await request('GET');
+          if (view.attemptId !== v.attemptId) return; // Another applicant now owns this browser.
           if (view.result) location.replace(path + '/result');
           else setView(view);
         } catch { /* Keep the saved review visible for retry. */ }
