@@ -7,6 +7,7 @@ import { body, failure, gate, json, owner, sessionName } from '../../../lib/serv
 import { sheetAssessmentEnabled } from '../../../lib/server/assessment-config';
 import { saveRegistrationToSheet } from '../../../lib/server/sheet-intake';
 import { receiptCookie, receiptSeconds, signReceipt } from '../../../lib/receipt';
+import { api, saveSession } from '../../../lib/server/invictus-assessment';
 
 export const runtime = 'nodejs';
 const draftSession = 'dop_registration_draft';
@@ -40,7 +41,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) { return failure(error); }
 }
 export async function POST(request: NextRequest) {
-  let stage: 'attempt-store' | 'sheet-write' | 'sheet-acknowledgement' | undefined;
+  let stage: 'backend-register' | 'attempt-store' | 'sheet-write' | 'sheet-acknowledgement' | undefined;
   try {
     gate(request, true);
     const input = await body(request);
@@ -50,6 +51,12 @@ export async function POST(request: NextRequest) {
     const variant = campaign(typeof input.variant === 'string' ? input.variant : undefined).id;
     const { lead, errors } = validateLead(input, variant);
     if (Object.keys(errors).length) return json({ errors }, 422);
+    if (process.env.INVICTUS_BACKEND_URL) {
+      stage = 'backend-register';
+      const application = await api('/register', 'POST', { request_id: key, full_name: lead.fullName, mobile: lead.phone, email: lead.email, professional_status: lead.status, learning_objective: lead.objective, joining_timeline: lead.timeline, contact_consent: lead.consent, marketing_consent: lead.marketingConsent, page_key: 'decoding-of-practice' });
+      await saveSession({ requestId: application.application.request_id, mobile: lead.phone });
+      return json({ accepted: true, created: application.created, mode: 'invictus', next: 'assessment' });
+    }
     const isNew = request.nextUrl.searchParams.get('new') === '1';
     const draft = isNew ? request.cookies.get(draftSession)?.value : undefined;
     const [draftOwner, draftKey] = draft?.split('.') ?? [];
@@ -87,7 +94,8 @@ export async function POST(request: NextRequest) {
     return accepted({ accepted: true, created: receipt.created, mode: 'local' });
   } catch (error) {
     if (stage && (!(error instanceof Problem) || error.status >= 500)) {
-      console.error('[dop-registration] Confirmation failed', stage);
+      // The backend's own message explains the failure and holds no applicant details.
+      console.error('[dop-registration] Confirmation failed', stage, stage === 'backend-register' && error instanceof Error ? error.message : '');
     }
     if (request.nextUrl.searchParams.get('new') === '1' && error instanceof Problem && error.code === 'RESUME_ASSESSMENT') {
       const response = json({ message: 'These details differ from the saved draft. Select Register & Start Assessment again to start a new registration.' }, 409);

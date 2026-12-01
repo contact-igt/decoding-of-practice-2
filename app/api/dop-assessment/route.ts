@@ -1,49 +1,43 @@
 import { NextRequest } from 'next/server';
-import { acknowledgeSheet, attempt, pendingSheetRegistration, pendingSheetSubmission, Problem } from '../../../lib/server/attempt';
-import { body, failure, gate, json, owner, sessionName } from '../../../lib/server/http';
-import { saveAssessmentToSheet, saveRegistrationToSheet } from '../../../lib/server/sheet-intake';
-
+import { api, session } from '../../../lib/server/invictus-assessment';
+import { canResumeAssessment } from '../../../lib/assessment-session';
 export const runtime = 'nodejs';
-function publicView(view: Awaited<ReturnType<typeof attempt>>) {
-  return json({ ...view, result: view.result && { reference: view.result.reference } });
-}
-async function handle(request: NextRequest, action: Parameters<typeof attempt>[1]) {
-  try {
-    gate(request);
-    const data = action === 'finish' || action === 'save' ? await body(request) : {};
-    if ((action === 'finish' || action === 'save') && typeof data.attemptId !== 'string') {
-      throw new Problem(409, 'Reload to open the current assessment.');
-    }
-    const session = owner(request);
-    if (action === 'start') {
-      const registration = await pendingSheetRegistration(session);
-      if (registration) {
-        try { await saveRegistrationToSheet(registration.requestId, registration.lead); }
-        catch { throw new Problem(503, 'Your registration is saved. Reload this page to retry confirmation.'); }
-        await acknowledgeSheet(session, 'sheetRegistered');
-      }
-    }
-    const view = await attempt(session, action, data);
-    const pending = action === 'finish' ? await pendingSheetSubmission(session) : null;
-    if (!pending) return publicView(view);
-    try { await saveAssessmentToSheet(pending.requestId, pending.responses); }
-    catch { throw new Problem(503, 'Your answers are saved. Submit again to confirm delivery.'); }
-    const changed = await acknowledgeSheet(session, 'sheetDelivered');
-    return publicView({ ...await attempt(session, 'read'), changed });
-  } catch (error) { return failure(error); }
-}
+const view = (data: any) => { const a = data.application, q = a.assigned_questions || [], completed = a.assessment_status === 'completed'; return { changed: false, attemptId: a.request_id, step: completed ? 9 : a.current_question, revision: a.revision, started: a.assessment_status !== 'registered', variant: 'A', mode: 'webhook', pendingDelivery: false, answers: completed ? [] : q.map((x: any, i: number) => { const saved = data.answers.find((v: any) => v.question_slot === i + 1); return saved ? x.choices.indexOf(saved.selected_answer) : null; }), questions: completed ? [] : q, result: completed ? { reference: a.request_id } : null }; };
+const current = async () => { const saved = await session(); if (!saved) throw Error('Register first, or resume using your request ID and mobile number.'); return { saved, data: await api('/resume', 'POST', { request_id: saved.requestId, mobile: saved.mobile }) }; };
+const failure = (e: unknown) => Response.json({ message: e instanceof Error ? e.message : 'Unable to save your assessment.' }, { status: 409 });
 export async function GET(request: NextRequest) {
-  if (request.nextUrl.searchParams.get('resume') !== '1') return handle(request, 'read');
-  if (!request.cookies.has(sessionName)) return json({ canResume: false });
   try {
-    gate(request);
-    const view = await attempt(owner(request), 'read');
-    return json({ canResume: view.result === null });
-  } catch (error) {
-    if (error instanceof Problem && [401, 410].includes(error.status)) return json({ canResume: false });
-    return failure(error);
+    const { data } = await current();
+    if (request.nextUrl.searchParams.get('resume') === '1') {
+      return Response.json({ canResume: canResumeAssessment(data.application) });
+    }
+    return Response.json(view(data));
+  } catch (e) { return failure(e); }
+}
+export async function PUT() { try { const { saved } = await current(); return Response.json(view(await api('/start', 'POST', { request_id: saved.requestId, mobile: saved.mobile }))); } catch (e) { return failure(e); } }
+// The page must still be showing the application and revision it is changing.
+function assertCurrent(input: { attemptId?: unknown; revision?: unknown }, application: { request_id: string; revision: number }) {
+  if (input.attemptId !== application.request_id || input.revision !== application.revision) {
+    throw Error('This assessment has changed or this browser switched applicants. Reload to continue.');
   }
 }
-export const PUT = (r: NextRequest) => handle(r, 'start');
-export const PATCH = (r: NextRequest) => handle(r, 'save');
-export const POST = (r: NextRequest) => handle(r, 'finish');
+export async function PATCH(request: NextRequest) {
+  try {
+    const input = await request.json(), { saved, data } = await current();
+    assertCurrent(input, data.application);
+    let answer = {};
+    if (input.choice !== null) {
+      const question = data.application.assigned_questions?.[input.index];
+      if (!question || !Number.isInteger(input.choice) || !question.choices[input.choice]) throw Error('Invalid question or answer.');
+      answer = { question_slot: input.index + 1, selected_answer: question.choices[input.choice] };
+    }
+    return Response.json(view(await api('/' + saved.requestId + '/answers', 'PUT', { mobile: saved.mobile, revision: input.revision, step: input.step, ...answer })));
+  } catch (e) { return failure(e); }
+}
+export async function POST(request: NextRequest) {
+  try {
+    const input = await request.json(), { saved, data } = await current();
+    assertCurrent(input, data.application);
+    return Response.json(view(await api('/' + saved.requestId + '/complete', 'POST', { mobile: saved.mobile, revision: input.revision })));
+  } catch (e) { return failure(e); }
+}
