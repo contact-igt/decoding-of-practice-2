@@ -8,6 +8,14 @@ import { assign, evaluate, fixtureBanks, sourceBanks } from '../lib/server/bank.
 import { acknowledgeSheet, attempt, pendingSheetRegistration, pendingSheetSubmission, recoverableSheetDraft, register } from '../lib/server/attempt.ts';
 import { storage } from '../lib/server/attempt-store.ts';
 import { validateLead } from '../lib/enquiry.ts';
+import { canResumeAssessment } from '../lib/assessment-session.ts';
+
+test('reports an incomplete backend assessment as resumable', () => {
+  assert.equal(canResumeAssessment({ assessment_status: 'in_progress' }), true);
+  assert.equal(canResumeAssessment({ assessment_status: 'registered' }), true);
+  assert.equal(canResumeAssessment({ assessment_status: 'completed' }), false);
+  assert.equal(canResumeAssessment(null), false);
+});
 
 test('source gate excludes incomplete banks, unverified keys and duplicate questions', () => {
   assert.deepEqual(sourceBanks.map(b => b.questions.length), [25,20,20]);
