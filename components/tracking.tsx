@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { attribution, savedConsent, setSavedConsent, track } from '../lib/analytics';
+import { useEffect } from 'react';
+import { attribution, savedConsent, track } from '../lib/analytics';
 
 const gtmId = process.env.NEXT_PUBLIC_DOP_GTM_ID ?? '';
 const enabled = /^GTM-[A-Z0-9]{4,12}$/.test(gtmId);
@@ -97,20 +97,17 @@ function enableContainer() {
   document.head.append(script);
 }
 
-export function Tracking({ variant, trackPage = true, metaPageView = trackPage, showPreferences = true }: {
+export function Tracking({ variant, trackPage = true, metaPageView = trackPage }: {
   variant: string;
   trackPage?: boolean;
   metaPageView?: boolean;
-  showPreferences?: boolean;
 }) {
-  const [preference, setPreference] = useState<boolean | null>(null);
   useEffect(() => {
     attribution();
-    const preference = savedConsent();
-    const granted = preference === 'granted';
+    const granted = savedConsent() === 'granted';
     if (enabled && granted) enableContainer();
     if (trackPage && granted) enableClarity();
-    if (metaPageView && (preference === null || granted)) enableMetaPixel();
+    if (metaPageView) enableMetaPixel();
     if (!pageTracked && trackPage && (!enabled || granted)) {
       track('page_view', { variant });
       pageTracked = true;
@@ -176,29 +173,5 @@ export function Tracking({ variant, trackPage = true, metaPageView = trackPage, 
     };
   }, [metaPageView, trackPage, variant]);
 
-  if (!showPreferences || (!enabled && !trackPage && !metaPageView)) return null;
-  function setChoice(granted: boolean) {
-    setPreference(granted);
-    setSavedConsent(granted);
-    if (granted) {
-      if (enabled) enableContainer();
-      if (metaPageView) enableMetaPixel();
-      if (trackPage) enableClarity();
-      if (trackPage && !pageTracked) track('page_view', { variant });
-      pageTracked = trackPage;
-    } else if (document.getElementById('vls-approved-gtm') || document.getElementById(metaScriptId) || document.getElementById(clarityScriptId)) {
-      consent(false);
-      window.fbq?.('consent', 'revoke');
-      clarityConsent(false);
-      location.reload();
-    }
-  }
-  return <aside className="tracking-preferences" aria-label="Analytics preferences">
-    <details><summary>Analytics preferences</summary>
-      <p>{metaPageView && 'This page uses Meta Pixel to measure visits. '}{trackPage && 'Allow Analytics also enables Microsoft Clarity. '}Choose Use Essential Only to turn off optional tracking in this browser.</p>
-      <button type="button" className="button" onClick={() => setChoice(true)}>Allow Analytics</button>
-      <button type="button" className="text-link" onClick={() => setChoice(false)}>Use Essential Only</button>
-      <p role="status">{preference === null ? '' : preference ? 'Analytics allowed.' : 'Essential only.'}</p>
-    </details>
-  </aside>;
+  return null;
 }

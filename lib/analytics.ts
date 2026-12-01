@@ -39,11 +39,6 @@ export function savedConsent(): string | null {
   catch { return 'denied'; }
 }
 
-export function setSavedConsent(granted: boolean) {
-  try { localStorage.setItem(consentStorage, granted ? 'granted' : 'denied'); }
-  catch { /* Preferences apply to this page when storage is unavailable. */ }
-}
-
 export function trackAccepted(eventId: string, mode: 'local' | 'webhook', variant: string) {
   const storageKey = 'vls-dop-accepted-' + eventId;
   try {

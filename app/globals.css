@@ -187,9 +187,6 @@ details[open] > summary .disclosure::after { transform: none; }
 .confirmation .eyebrow, .confirmation .hero-actions { margin: 0; }
 .confirmation h1 { font-size: clamp(45px, 7vw, 78px); }
 .confirmation > p:not(.eyebrow) { font-size: 1.125rem; }
-.tracking-preferences { background: var(--surface); padding: 10px var(--gutter); border-top: 1px solid var(--line); font-size: .875rem; }
-.tracking-preferences details { max-width: var(--content-width); margin: auto; }
-.tracking-preferences button { margin: 10px 12px 10px 0; }
 
 @media (max-width: 1080px) {
   .hero-break { display: none; }
@@ -247,7 +244,7 @@ details[open] > summary .disclosure::after { transform: none; }
   .methodology-grid .editorial-photo { order: 1; }
   .footer-grid { grid-template-columns: 1.1fr .9fr; gap: 21px; }
   .footer-brand { grid-column: 1 / -1; }
-  .footer-end { padding-bottom: 86px; }
+  .mobile-contact-bar ~ footer .footer-end { padding-bottom: calc(114px + env(safe-area-inset-bottom)); }
   .mobile-cta.mobile-cta-active { display: flex; position: fixed; z-index: 4; inset: auto var(--gutter) max(9px, env(safe-area-inset-bottom)) auto; box-shadow: 0 0 0 4px white; min-height: 45px; }
   body:has(.admission-form:focus-within) .mobile-cta.mobile-cta-active { display: none; }
   .closing .section-lead { margin-top: 18px; }
