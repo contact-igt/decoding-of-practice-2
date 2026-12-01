@@ -15,6 +15,8 @@ const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const executablePath = process.env.CHROME_PATH || (existsSync(macChrome) ? macChrome : undefined);
 const browser = await chromium.launch({ executablePath, headless: true });
 const widths = process.argv.includes('--assessment-only') ? [] : [320, 375, 390, 430, 768, 1024, 1440, 1920];
+const metaScript = 'https://connect.facebook.net/en_US/fbevents.js';
+const emptyScript = route => route.fulfill({ body: '', contentType: 'application/javascript' });
 mkdirSync(output, { recursive: true });
 
 async function errors(page) {
@@ -28,6 +30,7 @@ async function errors(page) {
 try {
   for (const width of widths) {
     const context = await browser.newContext({ viewport: { width, height: width < 700 ? 844 : 980 }, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+    await context.route(metaScript, emptyScript);
     const page = await context.newPage();
     const consoleErrors = [];
     const resourceErrors = [];
@@ -68,10 +71,18 @@ try {
   console.log('PASS native case journey with JavaScript disabled');
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await context.route(metaScript, emptyScript);
+  await context.route('https://www.clarity.ms/tag/**', emptyScript);
+  await context.route('https://www.googletagmanager.com/gtm.js?**', emptyScript);
   const page = await context.newPage();
+  const pixelViews = () => page.evaluate(() => (window.fbq?.queue ?? []).filter(args => args[0] === 'trackSingle'));
+  const expectedPageView = [['trackSingle', '1320569916265124', 'PageView']];
   page.setDefaultTimeout(10000);
   await page.goto(origin + '/?variant=B&utm_source=meta&utm_campaign=pilot&fbclid=sample');
   assert.match(await page.locator('h1').innerText(), /First Client/);
+  await page.waitForFunction(() => window.fbq?.queue.some(args => args[2] === 'PageView'));
+  assert.deepEqual(await pixelViews(), expectedPageView);
+  await page.evaluate(() => localStorage.setItem('vls-dop-analytics-v1', 'denied'));
   await page.goto(route + '?variant=C&utm_source=google&gclid=click_123');
   assert.match(await page.locator('h1').innerText(), /LLB Was the Beginning/);
   await page.goto(route + '?variant=E');
@@ -92,6 +103,9 @@ try {
   await page.keyboard.press('Escape');
   await storyDialog.waitFor({ state: 'hidden' });
   await page.goto(route + '?variant=B');
+  await page.waitForFunction(() => window.fbq?.queue.some(args => args[2] === 'PageView'));
+  assert.deepEqual(await pixelViews(), expectedPageView);
+  assert.equal(await page.getByRole('button', { name: 'Allow Analytics' }).count(), 0);
   await page.locator('.mobile-nav summary').focus();
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('.mobile-nav nav').isVisible());
@@ -152,6 +166,8 @@ try {
   await retry.click();assert.equal((await response).status(),200);
   await page.waitForURL('**/assessment');
   await page.getByText('Question 1 of 9').waitFor();
+  await page.waitForFunction(() => window.fbq?.queue.some(args => args[2] === 'PageView'));
+  assert.deepEqual(await pixelViews(), expectedPageView);
   assert.equal(await page.getByRole('button',{name:'Next'}).isDisabled(),true);
   const api=origin+'/api/dop-assessment', snapshot=async()=> (await context.request.get(api)).json();
   const before=await snapshot(); assert.equal(before.questions.length,9);
@@ -186,6 +202,8 @@ try {
   await page.getByRole('button',{name:'Submit assessment'}).click(); await page.waitForURL('**/assessment/result');
   const thankYou = page.getByRole('heading', { name: 'Thank you for completing the assessment' });
   await thankYou.waitFor(); await page.reload(); await thankYou.waitFor();
+  await page.waitForFunction(() => window.fbq?.queue.some(args => args[2] === 'PageView'));
+  assert.deepEqual(await pixelViews(), expectedPageView);
   assert.deepEqual(Object.keys((await snapshot()).result), ['reference']);
   assert.deepEqual(await errors(page),[]);
   await page.screenshot({path:join(output,'m7-result.png'),fullPage:true});
@@ -194,6 +212,7 @@ try {
   assert.equal(events.filter(item=>item.event==='assessment_completed').length,1);
   assert.ok(!JSON.stringify(events).includes(phone));
   assert.match(await page.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
+  console.log('PASS automatic Meta PageViews and deduplication with an intercepted Pixel script');
   assert.equal((await context.request.patch(api,{headers:{Origin:'https://example.test'},data:{}})).status(),403);
   await page.unroute(/\/api\/dop-enquiry\?new=1$/);
   await page.getByRole('link', { name: 'Register another applicant' }).click();
