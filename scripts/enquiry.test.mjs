@@ -17,6 +17,9 @@ test('validates consent, form choice allowlists and safe campaign variants', () 
   const fields = { fullName: 'Ada Example', phone: '+919876543210', email: 'ada@example.com', status: 'Law graduate', objective: 'Improve drafting', timeline: 'Within three months', consent: true };
   assert.deepEqual(validateLead(fields, 'B').errors, {});
   assert.deepEqual(validateLead({ ...fields, wantsAdvisorCall: true, preferredCallTime: '2-3' }).errors, {});
+  assert.deepEqual(validateLead({ ...fields, wantsAdvisorCall: 'yes', preferredCallTime: '2-3' }).errors, {});
+  assert.deepEqual(validateLead({ ...fields, wantsAdvisorCall: 'no' }).errors, {});
+  assert.equal(validateLead({ ...fields, wantsAdvisorCall: 'later' }).errors.wantsAdvisorCall, 'Select whether you would like an advisor call.');
   assert.equal(validateLead({ ...fields, wantsAdvisorCall: true }).errors.preferredCallTime, 'Select a preferred time to call.');
   assert.deepEqual(Object.keys(validateLead({ ...fields, status: 'Unknown', consent: 'true' }).errors), ['status', 'consent']);
   assert.equal(campaign('B').id, 'B');

@@ -62,14 +62,14 @@ export function validateLead(input: Input, effectiveVariant?: string) {
   const { contact, errors } = validateContact(input);
   const background: BackgroundFields = {
     status: string(input.status), objective: string(input.objective), timeline: string(input.timeline),
-    wantsAdvisorCall: input.wantsAdvisorCall === true,
+    wantsAdvisorCall: input.wantsAdvisorCall === true || input.wantsAdvisorCall === 'yes',
     preferredCallTime: string(input.preferredCallTime),
     consent: input.consent === true, marketingConsent: input.marketingConsent === true, question: string(input.question),
   };
   if (!statuses.some(value => value === background.status)) errors.status = 'Select your current professional status.';
   if (background.objective && !objectives.some(value => value === background.objective)) errors.objective = 'Select your main learning objective.';
   if (background.timeline && !timelines.some(value => value === background.timeline)) errors.timeline = 'Select when you are considering joining.';
-  if (input.wantsAdvisorCall !== undefined && typeof input.wantsAdvisorCall !== 'boolean') errors.wantsAdvisorCall = 'Select whether you would like an advisor call.';
+  if (input.wantsAdvisorCall !== undefined && ![true, false, 'yes', 'no'].includes(input.wantsAdvisorCall as boolean | string)) errors.wantsAdvisorCall = 'Select whether you would like an advisor call.';
   if (background.wantsAdvisorCall && !callTimes.some(value => value === background.preferredCallTime)) errors.preferredCallTime = 'Select a preferred time to call.';
   if (!background.wantsAdvisorCall && background.preferredCallTime) errors.preferredCallTime = 'Clear the call time when you do not want a call.';
   if (!background.consent) errors.consent = 'Confirm that the VLS admissions team may contact you.';
