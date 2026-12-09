@@ -11,7 +11,7 @@ test('assessment delivery fills the nine cells on the registration row and is id
     getLastRow: () => 2,
     getRange(row, column, height, width) {
       if (row === 1) {
-        assert.equal(width, 25);
+        assert.equal(width, 27);
         return { getValues: () => [headers] };
       }
       if (column === 1) return { createTextFinder: value => ({
@@ -34,7 +34,8 @@ test('assessment delivery fills the nine cells on the registration row and is id
   const { doPost, headers } = runInNewContext(script + '\n({ doPost, headers: ALL_HEADERS })', context);
   assert.equal(headers[4], 'Follow-up note');
   assert.equal(headers[5], 'Email address');
-  assert.deepEqual(Array.from(headers).slice(16), Array(9).fill('Question and answer'));
+  assert.deepEqual(Array.from(headers).slice(16, 25), Array(9).fill('Question and answer'));
+  assert.deepEqual(Array.from(headers).slice(25), ['Advisor call requested', 'Preferred call time']);
   const responses = Array.from({ length: 9 }, (_, i) => ({ question: 'Prompt ' + i, answer: i % 2 ? 'Yes' : 'No' }));
   const send = overrides => doPost({ postData: { contents: JSON.stringify({ token, requestId, responses, action: 'assessment', ...overrides }) } });
   assert.equal(send({ token: 'bad' }).code, 'UNAUTHORIZED');
@@ -63,7 +64,7 @@ test('setup renames numbered headings and keeps the saved rows', () => {
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'staging' }) },
     SpreadsheetApp: { openById: () => ({ getSheetByName: () => sheet }), flush() {} },
   });
-  headings = Array.from(headers).map((header, i) => i < 16 ? header : 'Question ' + (i - 15));
+  headings = Array.from(headers).slice(0, 25).map((header, i) => i < 16 ? header : 'Question ' + (i - 15));
   setup();
   assert.deepEqual(written, Array.from(headers));
   headings[5] = 'Something else';

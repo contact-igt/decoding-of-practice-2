@@ -161,6 +161,16 @@ details[open] > summary .disclosure::after { transform: none; }
 .field label { display: block; font-size: .89rem; font-weight: 600; margin-bottom: 4px; }
 .field :is(input,select,textarea):not([type="checkbox"]) { color: var(--ink); background-color: white; border: 1px solid #767676; border-radius: 4px; width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; }
 .field select:not([multiple]) { appearance: none; padding-right: 34px; background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='m2 2 5 5 5-5' fill='none' stroke='%230c0c0c' stroke-width='1.6'/%3E%3C/svg%3E") right 12px center no-repeat; }
+.call-choice { border: 0; padding: 0; margin: 22px 0 0; min-width: 0; }
+.call-choice legend { margin-bottom: 10px; font-size: .95rem; font-weight: 650; }
+.call-choice-options, .call-time-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.call-time-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.call-choice-option { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 10px 12px; border: 1px solid #858585; cursor: pointer; }
+.call-choice-option:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 5%, white); }
+.call-choice-option:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.call-choice-option input { flex: 0 0 18px; width: 18px; height: 18px; accent-color: var(--brand); }
+.call-choice-option span { font-size: .88rem; line-height: 1.3; }
+.call-required { color: var(--muted); font-size: .82em; font-weight: 400; }
 .field textarea { resize: vertical; }
 .field input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; accent-color: var(--brand); margin: 0; }
 .consent-field label { display: flex; align-items: start; gap: 9px; font-size: .84rem; line-height: 1.5; }
@@ -708,6 +718,7 @@ details[open] > summary .disclosure::after { transform: none; }
   .admission-copy .hero-actions { align-items: stretch; }
   .admission-copy .hero-actions .button { width: 100%; justify-content: center; }
   .admission-copy, .admission-form { padding: 24px 20px; }
+  .call-time-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #faqs .curriculum-grid { gap: 20px; }
   .closing-actions .button { width: 100%; justify-content: center; }
   .site-footer { padding-bottom: 96px; }

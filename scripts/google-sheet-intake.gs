@@ -3,7 +3,9 @@
 const HEADERS = ['Request ID', 'Received at', 'Full name', 'Mobile number', 'Follow-up note', 'Email address', 'Professional status', 'Contact consent', 'Marketing consent', 'Variant', 'Payload hash', 'Primary learning objective', 'Intended joining timeline', 'Question', 'First attribution', 'Latest attribution'];
 
 const ASSESSMENT_HEADERS = Array(9).fill('Question and answer');
-const ALL_HEADERS = HEADERS.concat(ASSESSMENT_HEADERS);
+const CALL_HEADERS = ['Advisor call requested', 'Preferred call time'];
+const CALL_TIME_LABELS = { '10-11': '10:00 AM - 11:00 AM', '11-12': '11:00 AM - 12:00 PM', '12-1': '12:00 PM - 1:00 PM', '1-2': '1:00 PM - 2:00 PM', '2-3': '2:00 PM - 3:00 PM', '3-4': '3:00 PM - 4:00 PM', '4-5': '4:00 PM - 5:00 PM', '5-6': '5:00 PM - 6:00 PM', '6-7': '6:00 PM - 7:00 PM' };
+const ALL_HEADERS = HEADERS.concat(ASSESSMENT_HEADERS, CALL_HEADERS);
 const NOTE_INDEX = HEADERS.indexOf('Follow-up note');
 
 function setup() {
@@ -19,13 +21,15 @@ function setup() {
       .map(header => /^Question [1-9]$/.test(header) ? ASSESSMENT_HEADERS[0] : header);
     const hasNotes = existing[NOTE_INDEX] === HEADERS[NOTE_INDEX] ||
       (existing[NOTE_INDEX] === '' && existing[NOTE_INDEX + 1] === 'Email address');
-    const expected = hasNotes ? ALL_HEADERS : ALL_HEADERS.filter((_, index) => index !== NOTE_INDEX);
-    if (existing.length < (hasNotes ? HEADERS.length : HEADERS.length - 1) ||
+    const legacy = HEADERS.concat(ASSESSMENT_HEADERS);
+    const expected = existing.length >= ALL_HEADERS.length ? ALL_HEADERS : hasNotes ? legacy : legacy.filter((_, index) => index !== NOTE_INDEX);
+    if (existing.length < legacy.length - (hasNotes ? 0 : 1) ||
         existing.slice(0, expected.length).some((header, index) =>
           header !== expected[index] && !(hasNotes && index === NOTE_INDEX && header === ''))) {
       throw new Error('Unexpected sheet headers. Keep the existing column order.');
     }
     if (!hasNotes) sheet.insertColumnsAfter(NOTE_INDEX, 1);
+    if (sheet.getLastColumn() < ALL_HEADERS.length) sheet.insertColumnsAfter(sheet.getLastColumn(), ALL_HEADERS.length - sheet.getLastColumn());
   }
   const columns = sheet.getMaxColumns();
   if (columns < ALL_HEADERS.length) sheet.insertColumnsAfter(columns, ALL_HEADERS.length - columns);
@@ -101,6 +105,10 @@ function doPost(e) {
       });
       return Object.keys(clean).length ? JSON.stringify(clean) : '';
     }
+    const wantsCall = lead.wantsAdvisorCall === true;
+    const callTime = String(lead.preferredCallTime || '').trim();
+    const callTimes = ['10-11', '11-12', '12-1', '1-2', '2-3', '3-4', '4-5', '5-6', '6-7'];
+    if (typeof lead.wantsAdvisorCall !== 'boolean' || (wantsCall ? callTimes.indexOf(callTime) < 0 : callTime !== '')) return reply({accepted: false, code: 'VALIDATION_FAILED'});
     const extra = [objective, timeline, question, touch(lead.attribution && lead.attribution.first), touch(lead.attribution && lead.attribution.latest)];
     const statuses = ['Pursuing LLB', 'Final-year student', 'Law graduate', 'Junior advocate', 'Practising advocate', 'Returning to legal practice', 'Other'];
     if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(input.requestId || '') || name.length < 2 || name.length > 100 || !/^\+[1-9]\d{7,14}$/.test(phone) || email.length > 254 || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email) || statuses.indexOf(status) < 0 || lead.consent !== true) return reply({accepted: false, code: 'VALIDATION_FAILED'});
@@ -115,7 +123,7 @@ function doPost(e) {
     const existing = rows > 1 ? sheet.getRange(2, 1, rows - 1, 1).createTextFinder(input.requestId).matchEntireCell(true).findNext() : null;
     if (existing) {
       const storedHash = sheet.getRange(existing.getRow(), HEADERS.indexOf('Payload hash') + 1).getValue();
-      // Preserve retries from the earlier ten-column version when no new data is supplied.
+      // Preserve retries from the earlier version when no new data is supplied.
       const matches = storedHash === hash || (extra.every(value => !value) && storedHash === fingerprint(values));
       return matches ? reply({accepted: true, requestId: input.requestId, duplicate: true}) : reply({accepted: false, code: 'IDEMPOTENCY_CONFLICT'});
     }
@@ -124,6 +132,7 @@ function doPost(e) {
     const receivedAt = Utilities.formatDate(new Date(), 'Asia/Kolkata', "yyyy-MM-dd HH:mm:ss 'IST'");
     const row = [input.requestId, receivedAt].concat(values.map(safe), [hash], extra.map(safe));
     row.splice(NOTE_INDEX, 0, '');
+    row.push(...Array(ASSESSMENT_HEADERS.length).fill(''), wantsCall ? 'Yes' : 'No', wantsCall ? CALL_TIME_LABELS[callTime] : '');
     sheet.appendRow(row);
     SpreadsheetApp.flush();
     return reply({accepted: true, requestId: input.requestId, duplicate: false});

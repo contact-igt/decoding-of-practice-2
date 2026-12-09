@@ -1,11 +1,12 @@
 export const statuses = ['Pursuing LLB', 'Final-year student', 'Law graduate', 'Junior advocate', 'Practising advocate', 'Returning to legal practice', 'Other'] as const;
 export const objectives = ['Start legal practice', 'Improve drafting', 'Understand court procedures', 'Build practical confidence', 'Expand into new practice areas', 'Restart my legal career', 'Other'] as const;
 export const timelines = ['Immediately', 'Upcoming batch', 'Within three months', 'Currently exploring'] as const;
+export const callTimes = ['10-11', '11-12', '12-1', '1-2', '2-3', '3-4', '4-5', '5-6', '6-7'] as const;
 export const attributionKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'fbclid'] as const;
 
 type Input = Record<string, unknown>;
 type ContactFields = { fullName: string; phone: string; email: string };
-type BackgroundFields = { status: string; objective: string; timeline: string; consent: boolean; marketingConsent: boolean; question: string };
+type BackgroundFields = { status: string; objective: string; timeline: string; wantsAdvisorCall: boolean; preferredCallTime: string; consent: boolean; marketingConsent: boolean; question: string };
 export type Errors = Partial<Record<keyof ContactFields | keyof BackgroundFields, string>>;
 type Touch = Partial<Record<typeof attributionKeys[number] | 'referrer', string>>;
 export type Attribution = { first?: Touch; latest?: Touch };
@@ -61,11 +62,16 @@ export function validateLead(input: Input, effectiveVariant?: string) {
   const { contact, errors } = validateContact(input);
   const background: BackgroundFields = {
     status: string(input.status), objective: string(input.objective), timeline: string(input.timeline),
+    wantsAdvisorCall: input.wantsAdvisorCall === true,
+    preferredCallTime: string(input.preferredCallTime),
     consent: input.consent === true, marketingConsent: input.marketingConsent === true, question: string(input.question),
   };
   if (!statuses.some(value => value === background.status)) errors.status = 'Select your current professional status.';
   if (background.objective && !objectives.some(value => value === background.objective)) errors.objective = 'Select your main learning objective.';
   if (background.timeline && !timelines.some(value => value === background.timeline)) errors.timeline = 'Select when you are considering joining.';
+  if (input.wantsAdvisorCall !== undefined && typeof input.wantsAdvisorCall !== 'boolean') errors.wantsAdvisorCall = 'Select whether you would like an advisor call.';
+  if (background.wantsAdvisorCall && !callTimes.some(value => value === background.preferredCallTime)) errors.preferredCallTime = 'Select a preferred time to call.';
+  if (!background.wantsAdvisorCall && background.preferredCallTime) errors.preferredCallTime = 'Clear the call time when you do not want a call.';
   if (!background.consent) errors.consent = 'Confirm that the VLS admissions team may contact you.';
   if (background.question.length > 500) errors.question = 'Keep your question to 500 characters or fewer.';
   const variant = effectiveVariant && /^[A-E]$/.test(effectiveVariant) ? effectiveVariant : 'A';

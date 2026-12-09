@@ -5,7 +5,8 @@ import { academy, route } from '../lib/course';
 import { attribution, track } from '../lib/analytics';
 import { objectives, statuses, timelines, validateLead, type Errors } from '../lib/enquiry';
 
-const initial = { fullName: '', phone: '', email: '', status: '', objective: '', timeline: '', consent: false, marketingConsent: false, question: '', website: '' };
+const callTimes = [['10-11', '10:00 AM – 11:00 AM'], ['11-12', '11:00 AM – 12:00 PM'], ['12-1', '12:00 PM – 1:00 PM'], ['1-2', '1:00 PM – 2:00 PM'], ['2-3', '2:00 PM – 3:00 PM'], ['3-4', '3:00 PM – 4:00 PM'], ['4-5', '4:00 PM – 5:00 PM'], ['5-6', '5:00 PM – 6:00 PM'], ['6-7', '6:00 PM – 7:00 PM']] as const;
+const initial = { fullName: '', phone: '', email: '', status: '', objective: '', timeline: '', wantsAdvisorCall: 'yes', preferredCallTime: '', consent: false, marketingConsent: false, question: '', website: '' };
 type Field = keyof typeof initial;
 
 export function AdmissionForm({ variant, demo, sheetRegistration = false }: { variant: string; demo: boolean; sheetRegistration?: boolean }) {
@@ -76,7 +77,7 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
     // Keep the key and full logical request stable across a delivery retry.
     const values = JSON.stringify(fields);
     if (sent.current?.values !== values) {
-      sent.current = { values, id: crypto.randomUUID(), body: JSON.stringify({ ...fields, attribution: attribution(), variant }) };
+      sent.current = { values, id: crypto.randomUUID(), body: JSON.stringify({ ...fields, wantsAdvisorCall: fields.wantsAdvisorCall === 'yes', attribution: attribution(), variant }) };
     }
     const { id, body } = sent.current;
     active.current = true;
@@ -150,6 +151,25 @@ export function AdmissionForm({ variant, demo, sheetRegistration = false }: { va
       {contactField('email', 'Email address', 'email', 'email', 254)}
 
       {select('status', 'Current professional status', statuses)}
+      <fieldset className="field call-choice">
+        <legend>Would you like a free 1-on-1 call with a VLS Academic Advisor?</legend>
+        <div className="call-choice-options" role="radiogroup" aria-label="Advisor call preference">
+          {(['yes', 'no'] as const).map(value => <label className="call-choice-option" key={value}>
+            <input type="radio" name="wantsAdvisorCall" value={value} checked={fields.wantsAdvisorCall === value} onChange={() => { change('wantsAdvisorCall', value); if (value === 'no') change('preferredCallTime', ''); }} />
+            <span>{value === 'yes' ? 'Yes, I’d like a call' : 'No'}</span>
+          </label>)}
+        </div>
+      </fieldset>
+      {fields.wantsAdvisorCall === 'yes' && <fieldset className="field call-choice">
+        <legend>Preferred time to call <span className="call-required">(required)</span></legend>
+        <div className="call-time-options" role="radiogroup" aria-label="Preferred call time" aria-invalid={Boolean(errors.preferredCallTime)} aria-describedby={errors.preferredCallTime ? 'error-preferredCallTime' : undefined}>
+          {callTimes.map(([value, label]) => <label className="call-choice-option" key={value}>
+            <input id={value === callTimes[0][0] ? 'dop-preferredCallTime' : undefined} type="radio" name="preferredCallTime" value={value} checked={fields.preferredCallTime === value} onChange={() => change('preferredCallTime', value)} required />
+            <span>{label}</span>
+          </label>)}
+        </div>
+        {errors.preferredCallTime && <span className="field-error" id="error-preferredCallTime">{errors.preferredCallTime}</span>}
+      </fieldset>}
       <details className="optional-info"><summary>Learning preferences (optional)</summary>
         {select('objective', 'Primary learning objective', objectives)}
         {select('timeline', 'Intended joining timeline', timelines)}

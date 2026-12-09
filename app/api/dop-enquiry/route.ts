@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     if (Object.keys(errors).length) return json({ errors }, 422);
     if (process.env.INVICTUS_BACKEND_URL) {
       stage = 'backend-register';
-      const application = await api('/register', 'POST', { request_id: key, full_name: lead.fullName, mobile: lead.phone, email: lead.email, professional_status: lead.status, learning_objective: lead.objective, joining_timeline: lead.timeline, contact_consent: lead.consent, marketing_consent: lead.marketingConsent, page_key: 'decoding-of-practice' });
+      const application = await api('/register', 'POST', { request_id: key, full_name: lead.fullName, mobile: lead.phone, email: lead.email, professional_status: lead.status, learning_objective: lead.objective, joining_timeline: lead.timeline, wants_advisor_call: lead.wantsAdvisorCall, preferred_call_time: lead.preferredCallTime || null, contact_consent: lead.consent, marketing_consent: lead.marketingConsent, page_key: 'decoding-of-practice' });
       await saveSession({ requestId: application.application.request_id, mobile: lead.phone });
       return json({ accepted: true, created: application.created, mode: 'invictus', next: 'assessment' });
     }
