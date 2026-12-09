@@ -16,6 +16,8 @@ test('normalises Indian mobiles and explicitly formatted international numbers',
 test('validates consent, form choice allowlists and safe campaign variants', () => {
   const fields = { fullName: 'Ada Example', phone: '+919876543210', email: 'ada@example.com', status: 'Law graduate', objective: 'Improve drafting', timeline: 'Within three months', consent: true };
   assert.deepEqual(validateLead(fields, 'B').errors, {});
+  assert.deepEqual(validateLead({ ...fields, wantsAdvisorCall: true, preferredCallTime: '2-3' }).errors, {});
+  assert.equal(validateLead({ ...fields, wantsAdvisorCall: true }).errors.preferredCallTime, 'Select a preferred time to call.');
   assert.deepEqual(Object.keys(validateLead({ ...fields, status: 'Unknown', consent: 'true' }).errors), ['status', 'consent']);
   assert.equal(campaign('B').id, 'B');
   for (const variant of ['E', 'Z', ['B', 'C'], '<a>', undefined]) assert.equal(campaign(variant).id, 'A');

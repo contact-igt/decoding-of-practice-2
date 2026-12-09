@@ -32,6 +32,7 @@ export function saveRegistrationToSheet(requestId: string, lead: Lead) {
       fullName: lead.fullName, phone: lead.phone, email: lead.email, status: lead.status,
       consent: lead.consent, marketingConsent: lead.marketingConsent, variant: lead.variant,
       objective: lead.objective, timeline: lead.timeline, question: lead.question,
+      wantsAdvisorCall: lead.wantsAdvisorCall, preferredCallTime: lead.preferredCallTime,
       attribution: lead.attribution,
     } });
 }
