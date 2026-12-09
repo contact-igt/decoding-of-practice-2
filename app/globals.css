@@ -165,11 +165,13 @@ details[open] > summary .disclosure::after { transform: none; }
 .call-choice legend { margin-bottom: 10px; font-size: .95rem; font-weight: 650; }
 .call-choice-options, .call-time-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .call-time-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.call-choice-option { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 10px 12px; border: 1px solid #858585; cursor: pointer; }
+.admission-form .field label.call-choice-option { display: flex; align-items: center; gap: 10px; min-height: 58px; margin: 0; padding: 10px 12px; border: 1px solid #858585; cursor: pointer; }
 .call-choice-option:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 5%, white); }
 .call-choice-option:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
-.call-choice-option input { flex: 0 0 18px; width: 18px; height: 18px; accent-color: var(--brand); }
+.admission-form .field .call-choice-option input[type="radio"] { appearance: auto; flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; padding: 0; border: 0; border-radius: 50%; accent-color: var(--brand); }
 .call-choice-option span { font-size: .88rem; line-height: 1.3; }
+.call-time-options .call-choice-option { gap: 8px; padding: 8px 10px; }
+.call-time-options .call-choice-option span { font-size: .78rem; line-height: 1.2; }
 .call-required { color: var(--muted); font-size: .82em; font-weight: 400; }
 .field textarea { resize: vertical; }
 .field input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; accent-color: var(--brand); margin: 0; }
@@ -491,8 +493,8 @@ details[open] > summary .disclosure::after { transform: none; }
 
 /* Admissions: clear information alongside a focused registration form. */
 .admission { background: #f1f1f1; }
-.admission-grid { grid-template-columns: minmax(0, .88fr) minmax(0, 1fr); gap: 0; align-items: stretch; }
-.admission-copy { background: var(--ink); color: white; padding: clamp(28px, 4vw, 56px); }
+.admission-grid { grid-template-columns: minmax(0, .88fr) minmax(0, 1fr); gap: 0; align-items: start; }
+.admission-copy { position: sticky; top: calc(var(--header-height) + 24px); align-self: start; background: var(--ink); color: white; padding: clamp(28px, 4vw, 56px); }
 .admission-copy .eyebrow { color: #f0aaaa; }
 .admission-copy .eyebrow span { background: #f0aaaa; }
 .admission-copy h2 { max-width: 12ch; }
@@ -520,7 +522,7 @@ details[open] > summary .disclosure::after { transform: none; }
 .admission-form .form-actions .button { min-height: 52px; }
 @media (max-width: 720px) {
   .admission-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .admission-copy { padding: 28px 24px; }
+  .admission-copy { position: static; padding: 28px 24px; }
   .admission-facts { margin-top: 26px; }
   .admission-form { padding: 28px 24px; }
 }
@@ -548,7 +550,7 @@ details[open] > summary .disclosure::after { transform: none; }
 .outcomes .check-list li { padding: 16px 0 16px 28px; border-bottom: 1px solid var(--line); }
 .outcomes .check-list li::before { top: 1.35em; }
 .student-experience .editorial-grid { align-items: center; }
-.admission-grid { align-items: stretch; }
+.admission-grid { align-items: start; }
 #faqs .curriculum-grid { grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 100px); }
 .closing .editorial-grid { align-items: center; }
 @media (max-width: 720px) {
@@ -557,6 +559,9 @@ details[open] > summary .disclosure::after { transform: none; }
   .classroom-videos .video-row { gap: 32px; }
   .footer-grid { grid-template-columns: 1fr; gap: 28px; }
   .footer-brand { grid-column: auto; }
+}
+@media (min-width: 721px) and (max-width: 860px) {
+  .admission-copy { position: static; }
 }
 
 /* A compact admissions sequence and a distinct first-case question panel. */
@@ -719,6 +724,7 @@ details[open] > summary .disclosure::after { transform: none; }
   .admission-copy .hero-actions .button { width: 100%; justify-content: center; }
   .admission-copy, .admission-form { padding: 24px 20px; }
   .call-time-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .call-time-options .call-choice-option { align-items: flex-start; }
   #faqs .curriculum-grid { gap: 20px; }
   .closing-actions .button { width: 100%; justify-content: center; }
   .site-footer { padding-bottom: 96px; }
