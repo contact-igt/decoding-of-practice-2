@@ -31,8 +31,17 @@ export async function PUT(request: NextRequest) {
       const draft = request.cookies.get(draftSession)?.value;
       const [draftOwner, draftKey] = draft?.split('.') ?? [];
       if (draftKey === key && /^[a-f0-9]{64}$/.test(draftOwner)) return response;
-      const recover = sheetAssessmentEnabled() && /^[a-f0-9]{64}$/.test(draftOwner) &&
-        draftOwner !== request.cookies.get(sessionName)?.value && await recoverableSheetDraft(draftOwner);
+      let recover = false;
+      if (sheetAssessmentEnabled() && /^[a-f0-9]{64}$/.test(draftOwner) &&
+          draftOwner !== request.cookies.get(sessionName)?.value) {
+        try {
+          recover = await recoverableSheetDraft(draftOwner);
+        } catch (error) {
+          // Recovery is optional; retain the same owner so the POST can safely retry its durable lookup.
+          console.warn('[dop-registration] Draft recovery lookup failed', error instanceof Error ? error.name : 'unknown');
+          return newSession(request, response, draftSession, draftOwner + '.' + key);
+        }
+      }
       const token = recover ? draftOwner : randomBytes(32).toString('hex');
       return newSession(request, response, draftSession, token + '.' + key);
     }
